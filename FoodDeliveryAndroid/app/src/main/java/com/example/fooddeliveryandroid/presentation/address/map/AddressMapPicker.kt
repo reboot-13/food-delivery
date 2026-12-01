@@ -13,6 +13,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.fooddeliveryandroid.presentation.address.addAddress.AddressMapDefaults
+import com.yandex.mapkit.Animation
 import com.yandex.mapkit.geometry.Point
 import com.yandex.mapkit.map.CameraListener
 import com.yandex.mapkit.map.CameraPosition
@@ -23,6 +24,7 @@ import java.lang.ref.WeakReference
 @Composable
 fun AddressMapPicker (
     modifier: Modifier = Modifier,
+    cameraTarget: Point? = null,
     onMapCenterChanged: (
             latitude: Double,
             longitude: Double,
@@ -127,6 +129,26 @@ fun AddressMapPicker (
             mapView.destroy()
         }
     }
+
+    LaunchedEffect(cameraTarget) {
+        cameraTarget?.let { target ->
+            onMapMovingChanged(true)
+
+            mapView.mapWindow.map.move(
+                CameraPosition(
+                    target,
+                    17f,
+                    0f,
+                    0f
+                ),
+                Animation(
+                    Animation.Type.SMOOTH,
+                    1f
+                )
+            )
+        }
+    }
+
 
     LaunchedEffect(mapView) {
         currentOnMapCenterChanged(

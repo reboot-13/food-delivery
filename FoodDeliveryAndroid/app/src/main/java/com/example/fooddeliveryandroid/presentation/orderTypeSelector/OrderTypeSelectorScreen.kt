@@ -22,7 +22,7 @@ import com.example.fooddeliveryandroid.presentation.pickupPoint.PickupPointsScre
 
 @Composable
 fun OrderTypeSelectorScreen(
-    viewmodel: OrderTypeSelectorViewModel = hiltViewModel()
+    viewmodel: OrderTypeSelectorViewModel = hiltViewModel(),
 ) {
     val orderType by viewmodel.orderType.collectAsStateWithLifecycle()
 

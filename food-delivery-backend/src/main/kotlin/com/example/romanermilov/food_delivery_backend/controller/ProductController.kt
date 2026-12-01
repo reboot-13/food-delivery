@@ -21,7 +21,5 @@ class ProductController (val productService: ProductService) {
     fun getProductById(@PathVariable productId: Long): ProductResponse {
         return productService.getProductById(productId)
     }
-
-
 }
 

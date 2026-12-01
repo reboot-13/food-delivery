@@ -56,6 +56,10 @@ val LocalAddAddressNavigation = compositionLocalOf<(() -> Unit)?> {
     null
 }
 
+val LocalChangeAddressNavigation = compositionLocalOf<((Long) -> Unit)?> {
+    null
+}
+
 @Composable
 fun AddressesScreen(
     modifier: Modifier = Modifier,
@@ -65,6 +69,8 @@ fun AddressesScreen(
     val selectedAddress by viewModel.selectedAddress.collectAsStateWithLifecycle()
     val deletingAddressId by viewModel.deletingAddressId.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+
+    val changeAddressNavigation = LocalChangeAddressNavigation.current
 
 
 
@@ -109,7 +115,7 @@ fun AddressesScreen(
                             viewModel.selectAddress(address)
                         },
                         onEdit = {
-//                            onEditAddress(address.id)
+                            changeAddressNavigation?.invoke(address.id)
                         },
                         onDelete = {
                             viewModel.deleteAddress(address.id)

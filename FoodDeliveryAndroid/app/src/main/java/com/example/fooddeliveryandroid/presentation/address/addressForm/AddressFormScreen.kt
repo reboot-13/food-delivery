@@ -61,8 +61,9 @@ import com.yandex.mapkit.search.SuggestItem
 fun AddressFormScreen(
     modifier: Modifier = Modifier,
     selection: AddressMapSelection? = null,
+    addressId: Long? = null,
     onBack: () -> Unit,
-    onAddressCreated: (Address) -> Unit,
+    onAddressSaved: (Address) -> Unit,
     viewModel: AddressFormViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -72,15 +73,17 @@ fun AddressFormScreen(
 
     // Первоначально заполняем форму данными с карты, если они есть.
     LaunchedEffect(selection) {
-        viewModel.initialize(selection)
+        viewModel.initialize(
+            selection = selection,
+            addressId = addressId)
     }
 
     // Реагируем на успешное создание адреса.
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is AddressFormEvent.AddressFormCreated -> {
-                    onAddressCreated(event.address)
+                is AddressFormEvent.AddressSaved  -> {
+                    onAddressSaved(event.address)
                 }
             }
         }
@@ -93,7 +96,7 @@ fun AddressFormScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Новый адрес",
+                        text = if (addressId == null ) "Новый адрес" else "Редактирование адреса",
                         fontWeight = FontWeight.SemiBold
                     )
                 },
@@ -110,7 +113,10 @@ fun AddressFormScreen(
                         onClick = {
                             keyboardController?.hide()
                             focusManager.clearFocus()
-                            viewModel.createAddress()
+                            if (addressId != null) {
+                                viewModel.updateAddress()
+                            } else viewModel.createAddress()
+
                         },
                         enabled = !uiState.isSaving
                     ) {
@@ -120,7 +126,7 @@ fun AddressFormScreen(
                                 strokeWidth = 2.dp
                             )
                         } else {
-                            Text("Сохранить")
+                            Text( text = "Сохранить")
                         }
                     }
                 },

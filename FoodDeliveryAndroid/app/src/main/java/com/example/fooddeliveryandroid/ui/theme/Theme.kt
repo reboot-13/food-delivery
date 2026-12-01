@@ -1,8 +1,10 @@
 package com.example.fooddeliveryandroid.ui.theme
 
+import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private val AppColorScheme = lightColorScheme(
@@ -36,6 +38,11 @@ fun FoodDeliveryAndroidTheme(
     MaterialTheme(
         colorScheme = AppColorScheme,
         typography = AppTypography,
-        content = content
-    )
+    ) {
+
+        CompositionLocalProvider(
+            LocalOverscrollFactory provides null, //отключил overscroll эффект
+            content = content
+        )
+    }
 }

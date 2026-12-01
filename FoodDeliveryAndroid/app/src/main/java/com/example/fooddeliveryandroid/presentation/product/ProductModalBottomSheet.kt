@@ -13,7 +13,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ProductModalBottomSheet(
     selectedProductId: Long?,
-    onDismissRequest: () -> Unit) {
+    onDismissRequest: () -> Unit,
+    onNavigateToAuthScreen: () -> Unit = {},
+    onSelectAddress: () -> Unit = {}) {
     if (selectedProductId != null) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -22,9 +24,13 @@ fun ProductModalBottomSheet(
             ),
             modifier = Modifier
                 .fillMaxHeight()
-                .padding(top = 80.dp),
+                .padding(top = 120.dp),
         ) {
-            ProductScreen(selectedProductId)
+            ProductScreen(
+                productId = selectedProductId,
+                onNavigateToAuthScreen = onNavigateToAuthScreen,
+                onSelectAddress = onSelectAddress
+            )
         }
     }
 }

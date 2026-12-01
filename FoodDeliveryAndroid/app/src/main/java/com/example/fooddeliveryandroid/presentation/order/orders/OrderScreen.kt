@@ -253,8 +253,8 @@ private fun OrderStatusBlock(
         shape = RoundedCornerShape(32.dp),
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier
-            .height(32.dp)
-            .fillMaxWidth(0.4f)
+            .height(36.dp)
+            .fillMaxWidth(0.5f)
     ) {
         Text(
             text = status.description,

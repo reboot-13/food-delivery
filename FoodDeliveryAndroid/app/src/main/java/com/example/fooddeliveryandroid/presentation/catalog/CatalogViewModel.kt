@@ -158,6 +158,7 @@ class CatalogViewModel @Inject constructor(
                 viewModelScope.launch {
                     _events.emit(CatalogEvent.ShowSelectAddressSnackBar)
                 }
+                return
             }
         }
 

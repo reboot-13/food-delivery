@@ -14,6 +14,7 @@ import androidx.compose.material.icons.outlined.ArrowBackIosNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,19 +41,24 @@ fun OrderDetailsScreen (
     LaunchedEffect(orderId) {
         viewModel.setOrderId(orderId)
     }
-    order?.let { order ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            TopBar(
-                orderId = order.id,
-                onGoBack = {
-                    onGoBack()
-                }
-            )
-            OrderDetailsContent(
-                order = order
-            )
-        }
-    } ?: LoadingProcess()
+    Scaffold() { innerPadding ->
+        order?.let { order ->
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)) {
+                TopBar(
+                    orderId = order.id,
+                    onGoBack = {
+                        onGoBack()
+                    }
+                )
+                OrderDetailsContent(
+                    order = order
+                )
+            }
+        } ?: LoadingProcess()
+    }
+
 }
 @Composable
 fun TopBar(

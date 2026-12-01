@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.fooddeliveryandroid.data.local.datastore.UserSession
 import com.example.fooddeliveryandroid.data.remote.dto.request.CreateAddressRequest
+import com.example.fooddeliveryandroid.data.remote.dto.request.UpdateAddressRequest
 import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
 import com.example.fooddeliveryandroid.data.repository.AddressRepository
 import com.example.fooddeliveryandroid.data.repository.CheckoutPreferencesRepository
@@ -11,6 +12,7 @@ import com.example.fooddeliveryandroid.domain.geocoder.YandexGeocoder
 import com.example.fooddeliveryandroid.domain.model.AddressMapSelection
 import com.example.fooddeliveryandroid.domain.model.DeliveryCities
 import com.example.fooddeliveryandroid.domain.model.DeliveryCity
+import com.example.fooddeliveryandroid.domain.useCase.buildAddressText
 import com.yandex.mapkit.search.SuggestItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -39,41 +41,22 @@ class AddressFormViewModel @Inject constructor(
     val events = _events.receiveAsFlow()
 
     private var isInitialized = false
+    private var editingAddressId: Long? = null
     private var suggestingJob: Job? = null
     private var resolvingJob: Job? = null
 
-    fun initialize(selection: AddressMapSelection?) {
+    fun initialize(selection: AddressMapSelection?,
+                   addressId: Long?) {
         if (isInitialized) return
         isInitialized = true
 
-        _uiState.update { state ->
-            if (selection == null) state
-            else{
-                val addressText = listOfNotNull(selection.street, selection.house)
-                    .map {
-                        it.trim()
-                    }
-                    .filter { it.isNotEmpty() }
-                    .joinToString(", ")
+        editingAddressId = addressId
 
-                val availableCity = DeliveryCities.values()
-                    .firstOrNull{ it.name == selection.city }
-                    ?.name
-
-                state.copy(
-                    mapSelection = selection,
-                    addressQuery = addressText.ifBlank {
-                        selection.formattedAddress.orEmpty()
-                    },
-                    suggestedAddresses = emptyList(),
-                    title = state.title.ifBlank {
-                        state.title
-                    },
-                    city = availableCity ?: state.city,
-                    street = selection.street.orEmpty(),
-                    house = selection.house.orEmpty(),
-                    error = null
-                )
+        viewModelScope.launch {
+            if (addressId != null) {
+                loadAddress(addressId)
+            } else {
+                selection?.let (::initializeFromMap)
             }
         }
     }
@@ -102,9 +85,6 @@ class AddressFormViewModel @Inject constructor(
             }
             return
         }
-
-
-        val state = _uiState.value
 
         val city = DeliveryCities.values()
             .firstOrNull { it.name == _uiState.value.city }
@@ -274,7 +254,7 @@ class AddressFormViewModel @Inject constructor(
                     userSession.addAddress(address)
                     checkoutPreferencesRepository.setSelectedAddressId(address.id)
                     _events.send(
-                        AddressFormEvent.AddressFormCreated(address)
+                        AddressFormEvent.AddressSaved(address)
                     )
 
                 }
@@ -287,6 +267,67 @@ class AddressFormViewModel @Inject constructor(
             }
         } finally {
             _uiState.update { it.copy ( isSaving = false) }
+            }
+        }
+    }
+
+    fun updateAddress() {
+        val addressId = editingAddressId ?: return
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSaving = true, error = null)
+            }
+
+            val state = _uiState.value
+
+            val selection = state.mapSelection
+
+            if (selection == null) {
+                _uiState.update {
+                    it.copy(
+                        isSaving = false,
+                        error = "Не удалось определить координаты адреса"
+                    )
+                }
+                return@launch
+            }
+
+            val request = UpdateAddressRequest(
+                title = state.title.ifBlank { null },
+                city = state.city,
+                street = state.street,
+                house = state.house,
+                apartment = state.apartment.ifBlank { null },
+                entrance = state.entrance.ifBlank { null },
+                floor = state.floor.toShortOrNull(),
+                intercom = state.intercom.ifBlank { null },
+                comment = state.comment.ifBlank { null },
+                latitude = selection.latitude.toBigDecimal(),
+                longitude = selection.longitude.toBigDecimal()
+            )
+
+            when (val result = addressRepository.updateAddress(addressId, request)) {
+                is NetworkResult.Success -> {
+                    val updatedAddress = result.data
+
+                    userSession.updateAddress(updatedAddress)
+
+                    _uiState.update {
+                        it.copy(isSaving = false)
+                    }
+
+                    _events.send(AddressFormEvent.AddressSaved(updatedAddress))
+                }
+
+                is NetworkResult.Error -> {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            error = result.exception.message
+                        )
+                    }
+                }
             }
         }
     }
@@ -385,4 +426,78 @@ class AddressFormViewModel @Inject constructor(
         }
     }
 
+    private suspend fun loadAddress(addressId: Long) {
+        _uiState.update {
+            it.copy(
+                error = null
+            )
+        }
+
+        when (val result = addressRepository.getAddress(addressId)) {
+            is NetworkResult.Success -> {
+                val address = result.data
+
+                _uiState.update {
+                    it.copy(
+                        city = address.city,
+                        street = address.street,
+                        house = address.house,
+                        apartment = address.apartment.orEmpty(),
+                        entrance = address.entrance.orEmpty(),
+                        floor = address.floor?.toString() ?: "",
+                        intercom = address.intercom.orEmpty(),
+                        comment = address.comment.orEmpty(),
+                        title = address.title.orEmpty(),
+                        addressQuery = buildAddressText(address),
+                        mapSelection = AddressMapSelection(
+                            latitude = address.latitude.toDouble(),
+                            longitude = address.longitude.toDouble()
+                        )
+                    )
+                }
+            }
+
+            is NetworkResult.Error -> {
+                _uiState.update {
+                    it.copy(
+                        error = result.exception.message
+                    )
+                }
+            }
+        }
+    }
+
+    private fun initializeFromMap(selection: AddressMapSelection?) {
+        _uiState.update { state ->
+            if (selection == null) state
+            else{
+                val addressText = listOfNotNull(selection.street, selection.house)
+                    .map {
+                        it.trim()
+                    }
+                    .filter { it.isNotEmpty() }
+                    .joinToString(", ")
+
+                val availableCity = DeliveryCities.values()
+                    .firstOrNull{ it.name == selection.city }
+                    ?.name
+
+                state.copy(
+                    mapSelection = selection,
+                    addressQuery = addressText.ifBlank {
+                        selection.formattedAddress.orEmpty()
+                    },
+                    suggestedAddresses = emptyList(),
+                    title = state.title.ifBlank {
+                        state.title
+                    },
+                    city = availableCity ?: state.city,
+                    street = selection.street.orEmpty(),
+                    house = selection.house.orEmpty(),
+                    error = null
+                )
+            }
+        }
+    }
 }
+

@@ -17,17 +17,11 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -61,10 +55,10 @@ import com.example.fooddeliveryandroid.domain.model.Product
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
 import com.example.fooddeliveryandroid.domain.useCase.buildAddressText
 import com.example.fooddeliveryandroid.presentation.AppSnackBar
-import com.example.fooddeliveryandroid.presentation.cart.QuantitySelector
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
+import com.example.fooddeliveryandroid.presentation.product.QuantitySelector
 import com.example.fooddeliveryandroid.presentation.splash.LoadingProcess
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -166,18 +160,6 @@ fun CatalogSuccess(
         }
     }
 
-//    val currentCategoryIndex by remember {
-//        derivedStateOf {
-//
-//            listState.layoutInfo
-//                .visibleItemsInfo
-//                .firstOrNull {
-//                    it.index > 0
-//                }
-//                ?.index
-//                ?.minus(2)
-//        }
-//    }
 
     if (isAddressListShow) {
         ModalBottomSheet(
@@ -203,6 +185,14 @@ fun CatalogSuccess(
         selectedProductId = selectedProductId,
         onDismissRequest = {
             selectedProductId = null
+        },
+        onNavigateToAuthScreen = {
+            selectedProductId = null
+            onNavigateToAuthScreen ()
+        },
+        onSelectAddress = {
+            selectedProductId = null
+            catalogViewModel.showAddressList()
         }
     )
 
@@ -214,6 +204,9 @@ fun CatalogSuccess(
         onSynchronize = {
             catalogViewModel.loadCatalog()
         },
+        onSelectAddress = {
+            catalogViewModel.showAddressList()
+        }
     )
 
     val addressText =
@@ -400,24 +393,24 @@ fun ProductCard (
                 imageUrl = product.imageUrl,
                 imageDescription = product.name,
                 modifier = Modifier
-                    .height(120.dp)
-                    .width(150.dp)
+                    .height(130.dp)
+                    .width(200.dp)
             )
+            Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = product.name,
                 style = MaterialTheme.typography.titleMedium,
                 fontSize = 18.sp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp)
+                modifier = Modifier.fillMaxWidth()
             )
-            CatalogQuantitySelector(
-                productId = product.id,
+            PriceAndQuantitySelectorBlock(
                 price = product.price,
                 quantity = quantity,
-                onAddToCart = onAddToCart,
                 onUpdateQuantity = { quantity ->
                     onUpdateQuantity (product.id, quantity)
+                },
+                onAddToCart = {
+                    onAddToCart(product.id)
                 }
             )
         }
@@ -425,19 +418,15 @@ fun ProductCard (
 }
 
 @Composable
-fun CatalogQuantitySelector (
-    productId: Long,
+fun PriceAndQuantitySelectorBlock (
     quantity: Int,
     price: BigDecimal,
-    onAddToCart: (Long) -> Unit,
-    onUpdateQuantity: (Int) -> Unit){
-    val iconButtonColors = IconButtonDefaults.iconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primary,
-            contentColor = MaterialTheme.colorScheme.onPrimary
-        )
+    onUpdateQuantity: (Int) -> Unit,
+    onAddToCart: () -> Unit){
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier
             .fillMaxWidth()
             .height(100.dp)
@@ -445,30 +434,18 @@ fun CatalogQuantitySelector (
         Text(
             text = "${price.stripTrailingZeros()} ₽",
             style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.weight(1f)
         )
-        if (quantity < 1) {
-            IconButton(
-                onClick = { onAddToCart(productId)},
-                colors = iconButtonColors,
-                modifier = Modifier
-                    .clip(shape = CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Add,
-                    contentDescription = "Добавить в корзину",
-                )
-            }
-        } else {
-            QuantitySelector(
-                quantity = quantity,
-                onUpdateQuantity = onUpdateQuantity,
-                modifier = Modifier
-                    .height(36.dp)
-                    .width(100.dp)
-                    .background(MaterialTheme.colorScheme.primary)
-            )
-        }
+
+        QuantitySelector(
+            quantity = quantity,
+            onUpdateQuantity = onUpdateQuantity,
+            onAddToCart = onAddToCart,
+            isIconButton = true,
+
+            buttonWidth = 48.dp,
+            selectorWidth = 100.dp,
+        )
+
     }
 }
 
@@ -504,7 +481,8 @@ fun CatalogSnackBars(
     snackBarHostState: SnackbarHostState,
     events: SharedFlow<CatalogEvent>,
     onNavigateToAuthScreen: () -> Unit,
-    onSynchronize: () -> Unit) {
+    onSynchronize: () -> Unit,
+    onSelectAddress: () -> Unit) {
     LaunchedEffect(Unit) {
         events.collect { event ->
             when (event) {
@@ -531,11 +509,15 @@ fun CatalogSnackBars(
                 }
 
                 is CatalogEvent.ShowSelectAddressSnackBar -> {
-                    snackBarHostState.showSnackbar(
+                    val result = snackBarHostState.showSnackbar(
                         message = "Сначала нужно выбрать адрес доставки",
-                        withDismissAction = true,
+                        actionLabel = "Выбрать",
+                        withDismissAction = false,
                         duration = SnackbarDuration.Short
                     )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        onSelectAddress()
+                    }
                 }
                 is CatalogEvent.ShowAuthToChooseAddressSnackBar -> {
                     val result = snackBarHostState.showSnackbar(

@@ -1,5 +1,12 @@
 package com.example.fooddeliveryandroid.presentation.profile
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,14 +30,12 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Logout
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.ReceiptLong
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -42,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,23 +73,46 @@ fun ProfileScreen (
 
         is ProfileUIState.Loading -> LoadingProcess()
 
-        is ProfileUIState.UnauthorizedRegister ->
-            RegisterForm(
-                viewModel,
-                validationState,
-                onClickNavigateButton = {
-                    viewModel.showAuthForm()
-                }
-            )
+        is ProfileUIState.UnauthorizedAuth,
+        is ProfileUIState.UnauthorizedRegister -> {
+            AnimatedContent(
+                targetState = state,
+                transitionSpec = {
+                    (
+                            fadeIn(tween(250)) + slideInHorizontally (
+                                animationSpec = tween(250),
+                                initialOffsetX = { it / 12 }
+                            )
+                            ).togetherWith(
+                            fadeOut(tween(250)) +
+                                    slideOutHorizontally(
+                                        animationSpec = tween(250),
+                                        targetOffsetX = { -it / 12 }
+                                    )
+                        )
+                },
+                label = "auth_form_transition"
+            ) { targetState ->
+                when (targetState) {
+                    is ProfileUIState.UnauthorizedRegister -> {
+                        RegisterForm(
+                            viewModel = viewModel,
+                            validationState = validationState,
+                            onClickNavigateButton = viewModel::showAuthForm
+                        )
+                    }
 
-        is ProfileUIState.UnauthorizedAuth -> {
-            AuthForm(
-                viewModel,
-                validationState,
-                onClickNavigateButton = {
-                    viewModel.showRegisterForm()
+                    is ProfileUIState.UnauthorizedAuth -> {
+                        AuthForm(
+                            viewModel = viewModel,
+                            validationState = validationState,
+                            onClickNavigateButton = viewModel::showRegisterForm
+                        )
+                    }
+
+                    else -> Unit
                 }
-            )
+            }
         }
 
         is ProfileUIState.Authorized -> {
@@ -112,134 +139,6 @@ fun ProfileScreen (
     }
 }
 
-@Composable
-fun RegisterForm(
-    viewModel: ProfileViewModel,
-    validationState: ProfileValidationState,
-    onClickNavigateButton: () -> Unit,
-) {
-    val registerForm by viewModel.registerFormState.collectAsStateWithLifecycle()
-
-    Column() {
-        OutlinedTextField(
-            value = registerForm.name,
-            label = {
-                Text("Имя")
-            },
-            onValueChange = viewModel::onRegisterNameChanged,
-            isError = validationState.name != null,
-            supportingText = {
-                validationState.name?.let { errorMessage ->
-                    Text(errorMessage)
-                }
-            }
-        )
-        OutlinedTextField(
-            value = registerForm.phoneNumber,
-            label = {
-                Text("Номер телефона")
-                    },
-            onValueChange = viewModel::onRegisterPhoneChanged,
-            isError = validationState.phoneNumber != null,
-            supportingText = {
-                validationState.phoneNumber?.let { errorMessage ->
-                    Text(errorMessage)
-                }
-            },
-
-        )
-        OutlinedTextField(
-            value = registerForm.password,
-            label = {
-                Text("Пароль")
-            },
-            onValueChange = viewModel::onRegisterPasswordChanged,
-            isError = validationState.password != null,
-            supportingText = {
-                validationState.password?.let { errorMessage ->
-                    Text(errorMessage)
-                }
-            }
-        )
-
-        if (!validationState.registerError.isNullOrBlank())
-            Text(
-                color = Color.Red,
-                text = validationState.registerError
-            )
-
-        Button(
-            onClick = {
-                viewModel.register()
-            }
-
-        ) {
-            Text("Зарегистрироваться")
-        }
-        Button(
-            onClick = onClickNavigateButton
-        ) {
-            Text("Уже есть аккаунт, войти")
-        }
-
-    }
-}
-
-@Composable
-fun AuthForm(
-    viewModel: ProfileViewModel,
-    validationState: ProfileValidationState,
-    onClickNavigateButton: () -> Unit
-) {
-    val authForm by viewModel.authFormState.collectAsStateWithLifecycle()
-    Column() {
-        OutlinedTextField(
-            value = authForm.phoneNumber,
-            label = {
-                Text("Номер телефона")
-            },
-            onValueChange = viewModel::onAuthPhoneChanged,
-            isError = validationState.phoneNumber != null,
-            supportingText = {
-                validationState.phoneNumber?.let { errorMessage ->
-                    Text(errorMessage)
-                }
-            }
-        )
-        OutlinedTextField(
-            value = authForm.password,
-            label = {
-                Text("Пароль")
-            },
-            onValueChange = viewModel::onAuthPasswordChanged,
-            isError = validationState.password != null,
-            supportingText = {
-                validationState.password?.let { errorMessage ->
-                    Text(errorMessage)
-                }
-            }
-        )
-        if (!validationState.authError.isNullOrBlank())
-            Text(
-                color = Color.Red,
-                text = validationState.authError
-            )
-
-        Button(
-            onClick = {
-                viewModel.auth()
-            }
-
-        ) {
-            Text("Войти")
-        }
-        Button(
-            onClick = onClickNavigateButton
-        ) {
-            Text("Нет аккаунта, зарегистрироваться")
-        }
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -365,7 +264,7 @@ private fun UserHeader(
         Text(
             text = user.name,
             style = MaterialTheme.typography.labelLarge,
-            fontSize = 24.sp
+            fontSize = 34.sp
         )
 
         Spacer(modifier = Modifier.height(6.dp))

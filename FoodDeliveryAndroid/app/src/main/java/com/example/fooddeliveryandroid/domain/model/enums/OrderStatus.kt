@@ -18,6 +18,6 @@ enum class OrderStatus(
         description = "Доставлен",
         "Доставили!"
     ), CANCELLED(
-        description = "Заказ отменён",
+        description = "Отменён",
         specification = "")
 }

@@ -34,8 +34,6 @@ import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -58,8 +56,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,7 +63,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.fooddeliveryandroid.R
 import com.example.fooddeliveryandroid.domain.model.Address
 import com.example.fooddeliveryandroid.domain.model.CartItem
 import com.example.fooddeliveryandroid.domain.model.Order
@@ -80,6 +75,7 @@ import com.example.fooddeliveryandroid.presentation.order.OrderStatusBar
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
+import com.example.fooddeliveryandroid.presentation.product.QuantitySelector
 import com.example.fooddeliveryandroid.presentation.splash.LoadingProcess
 
 @Composable
@@ -105,7 +101,8 @@ fun CartScreen (
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("Войдите, чтобы сделать заказ")
                         Button(
-                            onClick = onGoToAuthScreen
+                            onClick = onGoToAuthScreen,
+                            modifier = Modifier.fillMaxWidth(0.4f)
                         ) {
                             Text("Войти")
                         }
@@ -472,10 +469,8 @@ fun CartItemCard (
                             quantity
                         )
                     },
-                    modifier = Modifier
-                        .height(32.dp)
-                        .width(126.dp),
-                    bgColor = if (isAvailable) {
+                    selectorWidth = 144.dp,
+                    containerColor = if (isAvailable) {
                         Color(0xFFF7EEEE)
                     } else {
                         Color(0xFFE5E0E2)
@@ -485,7 +480,13 @@ fun CartItemCard (
                     } else {
                         Color(0xFF958C90)
                     },
-                    canIncrease = isAvailable
+                    canIncrease = isAvailable,
+                    onAddToCart = {
+                        onUpdateQuantity(
+                            cartItem.product.id,
+                            1
+                        )
+                    }
                 )
             }
             Spacer(Modifier.width(8.dp))
@@ -496,70 +497,6 @@ fun CartItemCard (
 
     }
 }
-
-@Composable
-fun QuantitySelector(
-    quantity: Int,
-    onUpdateQuantity: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    bgColor: Color = MaterialTheme.colorScheme.primary,
-    contentColor: Color = MaterialTheme.colorScheme.onPrimary,
-    canIncrease: Boolean = true
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    Surface(
-        shape = RoundedCornerShape(32.dp),
-        color = bgColor,
-        contentColor = contentColor,
-        tonalElevation = 8.dp
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-            modifier = modifier
-
-
-        ) {
-            IconButton(
-                onClick = {
-                    onUpdateQuantity(quantity - 1)
-                },
-                interactionSource =  interactionSource,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = contentColor
-                )
-            ) {
-
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.outline_remove_24),
-                    contentDescription = "Уменьшить количество"
-                )
-            }
-            Text(
-                text = quantity.toString(),
-                color = contentColor
-            )
-
-            IconButton(
-                onClick = {
-                    onUpdateQuantity(quantity + 1)
-                },
-                enabled = canIncrease,
-                colors = IconButtonDefaults.iconButtonColors(
-                    contentColor = contentColor
-                )
-            ) {
-                Icon(
-                    imageVector = ImageVector.vectorResource(R.drawable.outline_add_24),
-                    contentDescription = "Увеличить количество"
-                )
-            }
-        }
-    }
-}
-
-
-
 
 @Composable
 fun OrderCreatedContent(
@@ -629,7 +566,7 @@ fun OrderCreatedContent(
                 },
                 interactionSource = interactionSource,
                 shadowElevation = 1.dp,
-                shape = RoundedCornerShape(40.dp),
+                shape = RoundedCornerShape(32.dp),
                 color = MaterialTheme.colorScheme.surface,
                 modifier = Modifier
                     .fillMaxWidth()

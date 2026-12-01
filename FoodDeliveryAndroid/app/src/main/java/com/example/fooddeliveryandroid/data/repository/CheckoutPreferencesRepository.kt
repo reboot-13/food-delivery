@@ -1,5 +1,6 @@
 package com.example.fooddeliveryandroid.data.repository
 
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
@@ -7,6 +8,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.last
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -36,6 +38,7 @@ class CheckoutPreferencesRepository @Inject constructor (
         dataStore.edit { preferences ->
             preferences[ORDER_TYPE_KEY] = orderType.name
         }
+        Log.d("address", "$orderType")
     }
 
     suspend fun setSelectedAddressId(id: Long) {
@@ -54,6 +57,7 @@ class CheckoutPreferencesRepository @Inject constructor (
         dataStore.edit { preferences ->
             preferences[SELECTED_PICKUP_POINT_ID_KEY] = id
         }
+        Log.d("address", "selected pickupPointId: ${selectedPickupPointId.last()}")
     }
 
     suspend fun clearSelectedPickupPointId() {

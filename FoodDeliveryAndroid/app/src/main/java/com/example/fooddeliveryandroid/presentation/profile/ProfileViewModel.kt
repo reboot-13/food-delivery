@@ -61,6 +61,9 @@ class ProfileViewModel @Inject constructor (
     private val _registerFormState = MutableStateFlow(RegisterFormState())
     val registerFormState: StateFlow<RegisterFormState> = _registerFormState
 
+    private val _isSubmitting = MutableStateFlow(false)
+    val isSubmitting = _isSubmitting.asStateFlow()
+
     private val validator = AuthValidator()
 
     init {
@@ -112,8 +115,10 @@ class ProfileViewModel @Inject constructor (
     }
 
     fun auth() {
+        if (_isSubmitting.value) return
+
         val authRequest = AuthRequest(
-            phoneNumber = _authFormState.value.phoneNumber,
+            phoneNumber = normalizePhoneNumber(_authFormState.value.phoneNumber),
             password = _authFormState.value.password,
             )
         val validation = validateAuth(authRequest)
@@ -123,26 +128,32 @@ class ProfileViewModel @Inject constructor (
 
 
         viewModelScope.launch {
-            when (val authResult = profileRepository.auth(authRequest)) {
-                is NetworkResult.Error -> {
-                    when (authResult.code) {
-                        401 -> {
-                            _validationState.value =
-                                _validationState.value.copy(
-                                    authError = "Неверный номер телефона или пароль"
-                                )
-                        }
+            _isSubmitting.value = true
 
-                        else -> _uiState.value = ProfileUIState.Error(
-                            authResult.exception.message ?: "Неизвестная ошибка"
-                        )
+            try {
+                when (val authResult = profileRepository.auth(authRequest)) {
+                    is NetworkResult.Error -> {
+                        when (authResult.code) {
+                            401 -> {
+                                _validationState.value =
+                                    _validationState.value.copy(
+                                        authError = "Неверный номер телефона или пароль"
+                                    )
+                            }
+
+                            else -> _uiState.value = ProfileUIState.Error(
+                                authResult.exception.message ?: "Неизвестная ошибка"
+                            )
+                        }
+                    }
+
+                    is NetworkResult.Success -> {
+                        loadUserData()
+                        cleanAuthForm()
                     }
                 }
-
-                is NetworkResult.Success -> {
-                    loadUserData()
-                    cleanAuthForm()
-                }
+            } finally {
+                _isSubmitting.value = false
             }
         }
     }
@@ -158,9 +169,11 @@ class ProfileViewModel @Inject constructor (
     }
 
     fun register(){
+        if (_isSubmitting.value) return
+
         val registerRequest = RegisterRequest(
             name = _registerFormState.value.name,
-            phoneNumber = _registerFormState.value.phoneNumber,
+            phoneNumber = normalizePhoneNumber(_registerFormState.value.phoneNumber),
             password = _registerFormState.value.password,
 
         )
@@ -169,28 +182,34 @@ class ProfileViewModel @Inject constructor (
         if (!validation.isValid) return
 
         viewModelScope.launch {
-            when (
-                val registerResult = profileRepository.register(registerRequest)
-            ) {
-                is NetworkResult.Error -> {
-                    when(registerResult.code) {
-                        401 -> {
-                            _validationState.value =
-                                _validationState.value.copy(registerError = "Неправильные номер телефона или пароль")
+            _isSubmitting.value = true
+
+            try {
+                when (
+                    val registerResult = profileRepository.register(registerRequest)
+                ) {
+                    is NetworkResult.Error -> {
+                        when(registerResult.code) {
+                            401 -> {
+                                _validationState.value =
+                                    _validationState.value.copy(registerError = "Неправильные номер телефона или пароль")
+                            }
+                            409 -> {
+                                _validationState.value =
+                                    _validationState.value.copy(registerError = "Пользователь с таким номером телефона уже существует")
+                            }
+                            else -> _uiState.value = ProfileUIState.Error(registerResult.exception.message ?: "Неизвестная ошибка")
                         }
-                        409 -> {
-                            _validationState.value =
-                                _validationState.value.copy(registerError = "Пользователь с таким номером телефона уже существует")
-                        }
-                        else -> _uiState.value = ProfileUIState.Error(registerResult.exception.message ?: "Неизвестная ошибка")
+                    }
+                    is NetworkResult.Success -> {
+                        loadUserData()
+                        cleanRegisterForm()
                     }
                 }
-                is NetworkResult.Success -> {
-                    loadUserData()
-                    cleanRegisterForm()
-                }
+                clearErrorFields()
+            } finally {
+                _isSubmitting.value = false
             }
-            clearErrorFields()
         }
     }
 
@@ -251,4 +270,10 @@ class ProfileViewModel @Inject constructor (
         }
         clearAuthError()
     }
+
+    private fun normalizePhoneNumber(phone: String): String {
+        return "+${phone.filter { it.isDigit() }}"
+    }
+
 }
+

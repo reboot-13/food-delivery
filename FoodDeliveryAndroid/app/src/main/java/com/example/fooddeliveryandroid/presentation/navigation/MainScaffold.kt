@@ -18,6 +18,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.fooddeliveryandroid.domain.model.AddressMapSelection
 import com.example.fooddeliveryandroid.presentation.address.LocalAddAddressNavigation
+import com.example.fooddeliveryandroid.presentation.address.LocalChangeAddressNavigation
 import com.example.fooddeliveryandroid.presentation.address.addAddress.AddAddressScreen
 import com.example.fooddeliveryandroid.presentation.address.addressForm.AddressFormScreen
 import com.example.fooddeliveryandroid.presentation.cart.CartScreen
@@ -62,6 +63,9 @@ fun MainScaffold(
         CompositionLocalProvider(
             LocalAddAddressNavigation provides {
                 mainNavController.navigate(Screen.AddAddress.route)
+            },
+            LocalChangeAddressNavigation provides { addressId ->
+                mainNavController.navigate("${Screen.AddressForm.route}/updateAddress/$addressId")
             }
         ) {
             NavHost(
@@ -138,19 +142,19 @@ fun MainScaffold(
                             navBackStackEntry.savedStateHandle
                                 .remove<AddressMapSelection>(ADDRESS_MAP_SELECTION_KEY)
 
-                            mainNavController.navigate(Screen.AddressForm.route)
+                            mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
                         },
                         onContinueToForm = { selection ->
                             navBackStackEntry.savedStateHandle[
                                 ADDRESS_MAP_SELECTION_KEY
                             ] = selection
 
-                            mainNavController.navigate(Screen.AddressForm.route)
+                            mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
                         }
                     )
                 }
 
-                composable ( route = Screen.AddressForm.route) { navBackStackEntry ->
+                composable ( route = "${Screen.AddressForm.route}/addAddress") { navBackStackEntry ->
                     val mapSelection = remember(navBackStackEntry) {
                         mainNavController
                             .previousBackStackEntry
@@ -163,7 +167,24 @@ fun MainScaffold(
                         onBack = {
                             mainNavController.popBackStack()
                         },
-                        onAddressCreated = {
+                        onAddressSaved = { address->
+                            mainNavController.navigate(Screen.Catalog.route)
+                        },
+                        addressId = null
+                    )
+                }
+
+                composable (route = "${Screen.AddressForm.route}/updateAddress/{addressId}" ) {
+                    val addressId = it.arguments
+                        ?.getString("addressId")
+                        ?.toLongOrNull()
+                    AddressFormScreen(
+                        addressId = addressId,
+                        selection = null,
+                        onBack = {
+                            mainNavController.popBackStack()
+                        },
+                        onAddressSaved = { address ->
                             mainNavController.navigate(Screen.Catalog.route)
                         }
                     )

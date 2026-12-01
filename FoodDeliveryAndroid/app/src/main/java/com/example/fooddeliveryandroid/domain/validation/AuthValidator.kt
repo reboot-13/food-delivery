@@ -1,11 +1,9 @@
 package com.example.fooddeliveryandroid.domain.validation
 
 class AuthValidator {
+
     private companion object {
-        val phoneRegex =
-            Regex("^\\+?[1-9]\\d{10,14}\$")
-        val passwordRegex =
-            Regex("^(?=.*[A-Za-z])(?=.*\\d).{8,}$")
+        val phoneRegex = Regex("^7\\d{10}$")
     }
 
     fun validatePhone(phone: String): ValidationResult {
@@ -13,15 +11,17 @@ class AuthValidator {
             return ValidationResult.Error("Это обязательное поле")
         }
 
-        if (!phoneRegex.matches(phone)) {
+        // Убираем скобки, пробелы, дефисы и остальные символы форматирования
+        val normalizedPhone = phone.filter { it.isDigit() }
+
+        if (!phoneRegex.matches(normalizedPhone)) {
             return ValidationResult.Error("Неверный формат телефона")
         }
+
         return ValidationResult.Success
     }
 
-    fun validatePassword(password: String): ValidationResult{
-
-
+    fun validatePassword(password: String): ValidationResult {
         if (password.isBlank()) {
             return ValidationResult.Error("Это обязательное поле")
         }
@@ -35,8 +35,11 @@ class AuthValidator {
         return ValidationResult.Success
     }
 
-    fun validateName(name: String): ValidationResult{
-        return if (name.isBlank()) ValidationResult.Error("Это обязательное поле")
-        else ValidationResult.Success
+    fun validateName(name: String): ValidationResult {
+        return if (name.isBlank()) {
+            ValidationResult.Error("Это обязательное поле")
+        } else {
+            ValidationResult.Success
+        }
     }
 }
