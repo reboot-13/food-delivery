@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowForwardIos
 import androidx.compose.material.icons.outlined.DeleteSweep
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -198,7 +199,7 @@ fun ShoppingCart(
     val orderType by viewModel.orderType.collectAsStateWithLifecycle()
     val selectedAddress by viewModel.selectedAddress.collectAsStateWithLifecycle()
     val selectedPickupPoint by viewModel.selectedPickupPoint.collectAsStateWithLifecycle()
-
+    val createOrderError by viewModel.createOrderError.collectAsStateWithLifecycle()
 
 
 
@@ -279,6 +280,20 @@ fun ShoppingCart(
                 }
             }
 
+            createOrderError?.let {
+                item (key = "CreateOrderError") {
+                    ErrorBlock(
+                        error = createOrderError!!,
+                        modifier = Modifier.animateItem(
+                            placementSpec = spring(
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            fadeInSpec = tween(200),
+                            fadeOutSpec = tween(150)
+                        ))
+                }
+            }
+
             item (key = "totalPrice") {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -317,6 +332,7 @@ fun ShoppingCart(
                     }
                 }
             }
+
             item {
                 Spacer(modifier = Modifier.height(120.dp))
             }
@@ -737,6 +753,34 @@ private fun SelectAddressBlock(
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun ErrorBlock(
+    modifier: Modifier = Modifier,
+    error: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.error.copy(alpha = 0.08f),
+        contentColor = MaterialTheme.colorScheme.error,
+        shape = RoundedCornerShape(16.dp),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.padding(12.dp)
+        ) {
+            Text(
+                text = error,
+                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 16.sp,
+            )
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = error,
+                tint = MaterialTheme.colorScheme.error
+            )
         }
 
     }

@@ -451,16 +451,15 @@ private fun AddressFormError(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error
-            )
-
             Text(
                 text = message,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
+            )
+            Icon(
+                imageVector = Icons.Outlined.ErrorOutline,
+                contentDescription = message,
+                tint = MaterialTheme.colorScheme.error
             )
         }
     }

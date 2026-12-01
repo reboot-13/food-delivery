@@ -16,8 +16,10 @@ import com.example.fooddeliveryandroid.domain.model.enums.OrderType
 import com.example.fooddeliveryandroid.domain.useCase.QuantityUpdater
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -98,14 +100,6 @@ class CartViewModel @Inject constructor (
             initialValue = null
         )
 
-    val selectedPickupPointId: StateFlow<Long?> =
-        checkoutPreferencesRepository.selectedPickupPointId
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
     val selectedPickupPoint: StateFlow<PickupPoint?> =
         checkoutPreferencesRepository.selectedPickupPointId
             .flatMapLatest { selectedPickupPointId ->
@@ -143,6 +137,10 @@ class CartViewModel @Inject constructor (
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = null
         )
+
+    private val _createOrderError = MutableStateFlow<String?>(null)
+    val createOrderError = _createOrderError.asStateFlow()
+
 
 
 
@@ -182,6 +180,7 @@ class CartViewModel @Inject constructor (
         cartItems: List<CartItem>,
     ) {
         viewModelScope.launch {
+            _createOrderError.value = null
 
             val orderType =
                 checkoutPreferencesRepository.orderType.first()
@@ -197,7 +196,7 @@ class CartViewModel @Inject constructor (
                 addressId = addressId,
                 pickupPointId = pickupPointId
             )) {
-//             "Добавить SnackBar Выберите адрес / Выберите пункт самовывоза"
+                _createOrderError.value = "Выберите адрес доставки или пункт самовывоза"
                 return@launch
             }
 
@@ -214,7 +213,7 @@ class CartViewModel @Inject constructor (
                     )
                 }
                 is NetworkResult.Error -> {
-
+                    _createOrderError.value = "Ошибка создания заказа, проверьте подключение к интернету или повторите позже"
                 }
             }
         }

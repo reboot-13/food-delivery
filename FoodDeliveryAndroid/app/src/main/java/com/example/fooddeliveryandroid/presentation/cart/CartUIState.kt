@@ -4,7 +4,9 @@ import com.example.fooddeliveryandroid.domain.model.CartItem
 
 sealed class CartUIState {
 
-    data class Success(val cartItems: List<CartItem>): CartUIState()
+    data class Success(
+        val cartItems: List<CartItem>
+    ): CartUIState()
 
     data object Loading: CartUIState()
 

@@ -16,7 +16,7 @@ private val AppColorScheme = lightColorScheme(
 
     background = Color(0xFFFCF5F4),
     onBackground = Color(0xFF49383A),
-    surface = Color(0xFFF0ECEE),
+    surface = Color(0xFFF8EEEE),
     onSurface = Color(0xFF49383A),
 
     surfaceVariant = Color(0xFFF2E2E1),
