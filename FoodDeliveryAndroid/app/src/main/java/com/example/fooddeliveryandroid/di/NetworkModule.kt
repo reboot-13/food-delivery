@@ -4,6 +4,7 @@ import com.example.fooddeliveryandroid.data.remote.network.AuthInterceptor
 import com.example.fooddeliveryandroid.data.remote.network.api.AddressApi
 import com.example.fooddeliveryandroid.data.remote.network.api.CartApi
 import com.example.fooddeliveryandroid.data.remote.network.api.CategoryApi
+import com.example.fooddeliveryandroid.data.remote.network.api.ConnectionApi
 import com.example.fooddeliveryandroid.data.remote.network.api.OrderApi
 import com.example.fooddeliveryandroid.data.remote.network.api.PickupPointApi
 import com.example.fooddeliveryandroid.data.remote.network.api.ProductApi
@@ -113,4 +114,13 @@ object NetworkModule {
     ): PickupPointApi {
         return retrofit.create(PickupPointApi::class.java)
     }
+
+    @Provides
+    @Singleton
+    fun provideConnectionApi(
+        retrofit: Retrofit
+    ): ConnectionApi {
+        return retrofit.create(ConnectionApi::class.java)
+    }
 }
+

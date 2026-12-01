@@ -2,8 +2,8 @@ package com.example.fooddeliveryandroid.data.repository
 
 import com.example.fooddeliveryandroid.data.remote.dto.request.CreateOrderRequest
 import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
+import com.example.fooddeliveryandroid.data.remote.network.SafeApiCall
 import com.example.fooddeliveryandroid.data.remote.network.api.OrderApi
-import com.example.fooddeliveryandroid.data.remote.network.safeApiCall
 import com.example.fooddeliveryandroid.domain.mapper.OrderMapper
 import com.example.fooddeliveryandroid.domain.model.CartItem
 import com.example.fooddeliveryandroid.domain.model.Order
@@ -17,6 +17,7 @@ import kotlinx.coroutines.isActive
 import javax.inject.Inject
 
 class OrderRepository @Inject constructor(
+    private val safeApiCall: SafeApiCall,
     private val orderApi: OrderApi
 ) {
     suspend fun getOrders(): NetworkResult<List<Order>> {

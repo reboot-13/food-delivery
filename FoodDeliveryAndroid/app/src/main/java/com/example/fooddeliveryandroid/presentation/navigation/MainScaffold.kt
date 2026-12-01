@@ -1,15 +1,23 @@
 package com.example.fooddeliveryandroid.presentation.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -24,6 +32,7 @@ import com.example.fooddeliveryandroid.presentation.address.addressForm.AddressF
 import com.example.fooddeliveryandroid.presentation.cart.CartScreen
 import com.example.fooddeliveryandroid.presentation.catalog.CatalogScreen
 import com.example.fooddeliveryandroid.presentation.navigation.bottomBar.BottomBar
+import com.example.fooddeliveryandroid.presentation.navigation.connectionIndicator.ConnectionIndicator
 import com.example.fooddeliveryandroid.presentation.order.orderDetails.OrderDetailsScreen
 import com.example.fooddeliveryandroid.presentation.order.orders.OrderScreen
 import com.example.fooddeliveryandroid.presentation.profile.ProfileScreen
@@ -32,7 +41,8 @@ import com.example.fooddeliveryandroid.presentation.profile.ProfileScreen
 private const val ADDRESS_MAP_SELECTION_KEY = "address_map_selection"
 @Composable
 fun MainScaffold(
-    modifier: Modifier
+    modifier: Modifier,
+    viewModel: MainScaffoldViewModel = hiltViewModel()
 ) {
     val mainNavController = rememberNavController()
     val navBackStackEntry by mainNavController.currentBackStackEntryAsState()
@@ -44,152 +54,166 @@ fun MainScaffold(
         currentRoute?.startsWith(destination) == true
     }
 
+    val connectionStatus by viewModel.connectionState.collectAsStateWithLifecycle()
 
 
-    Scaffold(
-        bottomBar = {
-            if (showBottomBar) {
-                BottomBar(
-                    currentRoute = currentRoute,
-                    onRouteChange = { route ->
-                        mainNavController.navigate(route)
-                    }
-                )
+    Box(modifier = Modifier.fillMaxSize()) {
+
+        Scaffold(
+            bottomBar = {
+                if (showBottomBar) {
+                    BottomBar(
+                        currentRoute = currentRoute,
+                        onRouteChange = { route ->
+                            mainNavController.navigate(route)
+                        }
+                    )
+                }
             }
-        }
-    ) { innerPadding ->
+        ) { innerPadding ->
+
 
 //        Нужно для навигации на экран без кучи колбэков при нажатии на кнопку добавление адреса
-        CompositionLocalProvider(
-            LocalAddAddressNavigation provides {
-                mainNavController.navigate(Screen.AddAddress.route)
-            },
-            LocalChangeAddressNavigation provides { addressId ->
-                mainNavController.navigate("${Screen.AddressForm.route}/updateAddress/$addressId")
-            }
-        ) {
-            NavHost(
-                navController = mainNavController,
-                startDestination = Screen.Catalog.route,
-                modifier = modifier.padding(
-                    start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
-                    end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
-                )
+            CompositionLocalProvider(
+                LocalAddAddressNavigation provides {
+                    mainNavController.navigate(Screen.AddAddress.route)
+                },
+                LocalChangeAddressNavigation provides { addressId ->
+                    mainNavController.navigate("${Screen.AddressForm.route}/updateAddress/$addressId")
+                }
             ) {
-                composable(Screen.Catalog.route) {
-                    CatalogScreen(
-                        onNavigateToAuthScreen = {
-                            mainNavController.navigate(Screen.Profile.route)
-                        }
+
+                NavHost(
+                    navController = mainNavController,
+                    startDestination = Screen.Catalog.route,
+                    modifier = modifier.padding(
+                        start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
+                        end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
                     )
-                }
-                composable (Screen.Profile.route) {
-                    ProfileScreen(
-                        onShowOrders = {
-                            mainNavController.navigate(Screen.Orders.route)
-
-                        }
-                    )
-                }
-                composable ( Screen.Cart.route ) {
-                    CartScreen(
-                        onGoToAuthScreen = {
-                            mainNavController.navigate(Screen.Profile.route)
-                        },
-                        onGoToCatalog = {
-                            mainNavController.navigate(Screen.Catalog.route)
-                        },
-                        onShowOrder = { orderId ->
-                            mainNavController.navigate(Screen.Order.createRoute(orderId))
-                        }
-                    )
-                }
-                composable ( Screen.Orders.route ) {
-                    OrderScreen(
-                        onGoToCatalog = {
-                            mainNavController.navigate(Screen.Catalog.route)
-                        },
-                        onGoBack = {
-                            mainNavController.popBackStack()
-                        }
-                    )
-                }
-
-                composable(
-                    route = Screen.Order.route,
-                    arguments = listOf(
-                        navArgument("orderId") {
-                            type = NavType.LongType
-                        }
-                    )
-                ) { backStackEntry ->
-
-                    val orderId =
-                        backStackEntry.arguments?.getLong("orderId")
-                            ?: return@composable
-
-                    OrderDetailsScreen(
-                        orderId = orderId,
-                        onGoBack = {
-                            mainNavController.popBackStack()
-                        }
-                    )
-                }
-
-                composable( route = Screen.AddAddress.route ) { navBackStackEntry ->
-                    AddAddressScreen(
-                        onEnterManually = {
-                            navBackStackEntry.savedStateHandle
-                                .remove<AddressMapSelection>(ADDRESS_MAP_SELECTION_KEY)
-
-                            mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
-                        },
-                        onContinueToForm = { selection ->
-                            navBackStackEntry.savedStateHandle[
-                                ADDRESS_MAP_SELECTION_KEY
-                            ] = selection
-
-                            mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
-                        }
-                    )
-                }
-
-                composable ( route = "${Screen.AddressForm.route}/addAddress") { navBackStackEntry ->
-                    val mapSelection = remember(navBackStackEntry) {
-                        mainNavController
-                            .previousBackStackEntry
-                            ?.savedStateHandle
-                            ?.get<AddressMapSelection>(ADDRESS_MAP_SELECTION_KEY)
-
+                ) {
+                    composable(Screen.Catalog.route) {
+                        CatalogScreen(
+                            onNavigateToAuthScreen = {
+                                mainNavController.navigate(Screen.Profile.route)
+                            }
+                        )
                     }
-                    AddressFormScreen(
-                        selection = mapSelection,
-                        onBack = {
-                            mainNavController.popBackStack()
-                        },
-                        onAddressSaved = { address->
-                            mainNavController.navigate(Screen.Catalog.route)
-                        },
-                        addressId = null
-                    )
-                }
+                    composable (Screen.Profile.route) {
+                        ProfileScreen(
+                            onShowOrders = {
+                                mainNavController.navigate(Screen.Orders.route)
 
-                composable (route = "${Screen.AddressForm.route}/updateAddress/{addressId}" ) {
-                    val addressId = it.arguments
-                        ?.getString("addressId")
-                        ?.toLongOrNull()
-                    AddressFormScreen(
-                        addressId = addressId,
-                        selection = null,
-                        onBack = {
-                            mainNavController.popBackStack()
-                        },
-                        onAddressSaved = { address ->
-                            mainNavController.navigate(Screen.Catalog.route)
+                            }
+                        )
+                    }
+                    composable ( Screen.Cart.route ) {
+                        CartScreen(
+                            onGoToAuthScreen = {
+                                mainNavController.navigate(Screen.Profile.route)
+                            },
+                            onGoToCatalog = {
+                                mainNavController.navigate(Screen.Catalog.route)
+                            },
+                            onShowOrder = { orderId ->
+                                mainNavController.navigate(Screen.Order.createRoute(orderId))
+                            }
+                        )
+                    }
+                    composable ( Screen.Orders.route ) {
+                        OrderScreen(
+                            onGoToCatalog = {
+                                mainNavController.navigate(Screen.Catalog.route)
+                            },
+                            onGoBack = {
+                                mainNavController.popBackStack()
+                            }
+                        )
+                    }
+
+                    composable(
+                        route = Screen.Order.route,
+                        arguments = listOf(
+                            navArgument("orderId") {
+                                type = NavType.LongType
+                            }
+                        )
+                    ) { backStackEntry ->
+
+                        val orderId =
+                            backStackEntry.arguments?.getLong("orderId")
+                                ?: return@composable
+
+                        OrderDetailsScreen(
+                            orderId = orderId,
+                            onGoBack = {
+                                mainNavController.popBackStack()
+                            }
+                        )
+                    }
+
+                    composable( route = Screen.AddAddress.route ) { navBackStackEntry ->
+                        AddAddressScreen(
+                            onEnterManually = {
+                                navBackStackEntry.savedStateHandle
+                                    .remove<AddressMapSelection>(ADDRESS_MAP_SELECTION_KEY)
+
+                                mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
+                            },
+                            onContinueToForm = { selection ->
+                                navBackStackEntry.savedStateHandle[
+                                    ADDRESS_MAP_SELECTION_KEY
+                                ] = selection
+
+                                mainNavController.navigate(route = "${Screen.AddressForm.route}/addAddress")
+                            }
+                        )
+                    }
+
+                    composable ( route = "${Screen.AddressForm.route}/addAddress") { navBackStackEntry ->
+                        val mapSelection = remember(navBackStackEntry) {
+                            mainNavController
+                                .previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.get<AddressMapSelection>(ADDRESS_MAP_SELECTION_KEY)
+
                         }
-                    )
+                        AddressFormScreen(
+                            selection = mapSelection,
+                            onBack = {
+                                mainNavController.popBackStack()
+                            },
+                            onAddressSaved = { address->
+                                mainNavController.navigate(Screen.Catalog.route)
+                            },
+                            addressId = null
+                        )
+                    }
+
+                    composable (route = "${Screen.AddressForm.route}/updateAddress/{addressId}" ) {
+                        val addressId = it.arguments
+                            ?.getString("addressId")
+                            ?.toLongOrNull()
+                        AddressFormScreen(
+                            addressId = addressId,
+                            selection = null,
+                            onBack = {
+                                mainNavController.popBackStack()
+                            },
+                            onAddressSaved = { address ->
+                                mainNavController.navigate(Screen.Catalog.route)
+                            }
+                        )
+                    }
                 }
             }
         }
+        ConnectionIndicator(
+            isConnected = connectionStatus,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 44.dp)
+                .zIndex(1f)
+        )
     }
 }

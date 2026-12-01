@@ -29,7 +29,8 @@ class SecurityConfig (
                         "/users/auth",
                         "/pickup-points/**",
                         "/pickup-points",
-                        "/images/**"
+                        "/images/**",
+                        "/health"
                     )
                     .permitAll()
                     .anyRequest()

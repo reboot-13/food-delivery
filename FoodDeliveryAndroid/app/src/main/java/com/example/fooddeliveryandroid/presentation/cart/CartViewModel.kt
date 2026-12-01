@@ -77,14 +77,6 @@ class CartViewModel @Inject constructor (
                 OrderType.DELIVERY
             )
 
-    val selectedAddressId: StateFlow<Long?> =
-        checkoutPreferencesRepository.selectedAddressId
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = null
-            )
-
     val selectedAddress: StateFlow<Address?> =
         combine(
             checkoutPreferencesRepository.selectedAddressId,
@@ -106,7 +98,7 @@ class CartViewModel @Inject constructor (
                 if (selectedPickupPointId == null)
                     flowOf<PickupPoint?>(null)
                 else {
-                    flow <PickupPoint?> {
+                    flow{
                         when (val result = pickupPointRepository.getPickupPoint(selectedPickupPointId)) {
                             is NetworkResult.Success -> {
                                 emit(result.data)
@@ -161,18 +153,12 @@ class CartViewModel @Inject constructor (
     }
 
     private suspend fun loadCartItems(){
-        val cartDataResult = cartRepository.syncCart()
-        if (cartDataResult is NetworkResult.Error) {
-            TODO("обработать ошибку синхронизации, показать SnackBar")
-        }
+        cartRepository.syncCart()
     }
 
     fun updateCartItemQuantity(productId: Long, quantity: Int) {
         viewModelScope.launch {
-            val updateResult = quantityUpdater.updateQuantity(productId, quantity)
-            if (updateResult is NetworkResult.Error) {
-                TODO("обработать ошибку, например, SnackBar")
-            }
+            quantityUpdater.updateQuantity(productId, quantity)
         }
     }
 
@@ -235,12 +221,9 @@ class CartViewModel @Inject constructor (
         pickupPointId: Long?
     ): Boolean {
         return when (orderType) {
-
-
             OrderType.DELIVERY ->{
                 addressId != null
             }
-
 
             OrderType.PICKUP ->
                 pickupPointId != null

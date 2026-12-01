@@ -4,7 +4,7 @@ import com.example.fooddeliveryandroid.data.local.room.relation.CartItemWithProd
 import com.example.fooddeliveryandroid.data.remote.dto.request.AddCartItemRequest
 import com.example.fooddeliveryandroid.data.remote.dto.request.UpdateCartItemQuantityRequest
 import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
-import com.example.fooddeliveryandroid.data.remote.network.safeApiCall
+import com.example.fooddeliveryandroid.data.remote.network.SafeApiCall
 import com.example.fooddeliveryandroid.data.repository.cartSource.CartLocalDataSource
 import com.example.fooddeliveryandroid.data.repository.cartSource.CartRemoteDataSource
 import com.example.fooddeliveryandroid.domain.mapper.CartItemMapper
@@ -16,7 +16,8 @@ import javax.inject.Inject
 
 class CartRepository @Inject constructor(
     private val cartLocalDataSource: CartLocalDataSource,
-    private val cartRemoteDataSource: CartRemoteDataSource
+    private val cartRemoteDataSource: CartRemoteDataSource,
+    private val safeApiCall: SafeApiCall
 ) {
 
     fun observeCartItems(): Flow<List<CartItem>> {

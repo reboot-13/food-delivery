@@ -496,17 +496,6 @@ fun CatalogSnackBars(
                         onNavigateToAuthScreen()
                     }
                 }
-                is CatalogEvent.ShowSyncSnackBar -> {
-                    val result = snackBarHostState.showSnackbar(
-                        message = "Cервер не отвечает или нет подключения к Интернету",
-                        actionLabel = "Обновить",
-                        withDismissAction = true,
-                        duration = SnackbarDuration.Indefinite
-                    )
-                    if (result == SnackbarResult.ActionPerformed) {
-                        onSynchronize()
-                    }
-                }
 
                 is CatalogEvent.ShowSelectAddressSnackBar -> {
                     val result = snackBarHostState.showSnackbar(

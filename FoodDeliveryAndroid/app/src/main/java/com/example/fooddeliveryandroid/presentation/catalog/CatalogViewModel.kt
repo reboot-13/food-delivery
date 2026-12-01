@@ -121,10 +121,7 @@ class CatalogViewModel @Inject constructor(
 
     fun updateQuantity(productId: Long, quantity: Int) {
         viewModelScope.launch {
-            val updateResult = quantityUpdater.updateQuantity(productId, quantity)
-            if (updateResult is NetworkResult.Error) {
-                _events.emit(CatalogEvent.ShowSyncSnackBar)
-            }
+            quantityUpdater.updateQuantity(productId, quantity)
         }
     }
 
@@ -164,10 +161,7 @@ class CatalogViewModel @Inject constructor(
 
         viewModelScope.launch {
             val request = AddCartItemRequest(productId)
-            val result = cartRepository.addCartItem(request)
-            if (result is NetworkResult.Error) {
-                _events.emit(CatalogEvent.ShowSyncSnackBar)
-            }
+            cartRepository.addCartItem(request)
         }
     }
 
@@ -175,10 +169,8 @@ class CatalogViewModel @Inject constructor(
 
     fun loadCatalog() {
         viewModelScope.launch {
-            val result = catalogRepository.syncCatalog()
-            if (result is NetworkResult.Error) {
-                _events.emit(CatalogEvent.ShowSyncSnackBar)
-            }
+            catalogRepository.syncCatalog()
+
         }
     }
 

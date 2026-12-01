@@ -1,8 +1,7 @@
 package com.example.fooddeliveryandroid.data.repository
 
 import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
-import com.example.fooddeliveryandroid.data.remote.network.api.CategoryApi
-import com.example.fooddeliveryandroid.data.remote.network.safeApiCall
+import com.example.fooddeliveryandroid.data.remote.network.SafeApiCall
 import com.example.fooddeliveryandroid.data.repository.categorySource.CategoryLocalDataSource
 import com.example.fooddeliveryandroid.data.repository.categorySource.CategoryRemoteDataSource
 import com.example.fooddeliveryandroid.domain.mapper.CategoryMapper
@@ -13,7 +12,8 @@ import javax.inject.Inject
 
 class CategoryRepository @Inject constructor(
     private val categoryLocalDataSource: CategoryLocalDataSource,
-    private val categoryRemoteDataSource: CategoryRemoteDataSource
+    private val categoryRemoteDataSource: CategoryRemoteDataSource,
+    private val safeApiCall: SafeApiCall
 ) {
 
     fun observeCategories(): Flow<List<Category>> {
