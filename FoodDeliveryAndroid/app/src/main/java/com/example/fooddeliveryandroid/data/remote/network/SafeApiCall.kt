@@ -3,6 +3,7 @@ package com.example.fooddeliveryandroid.data.remote.network
 
 import com.example.fooddeliveryandroid.domain.connectionManager.ConnectionMonitor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Runnable
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject

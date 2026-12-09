@@ -1,5 +1,12 @@
 package com.example.fooddeliveryandroid.presentation.navigation
 
+import android.util.Log
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -86,10 +93,94 @@ fun MainScaffold(
                 NavHost(
                     navController = mainNavController,
                     startDestination = Screen.Catalog.route,
+
                     modifier = modifier.padding(
                         start = innerPadding.calculateStartPadding(LocalLayoutDirection.current),
                         end = innerPadding.calculateEndPadding(LocalLayoutDirection.current)
-                    )
+                    ),
+                    //Код для анимации перехода между экранами заказ/корзина/профиль
+//                    enterTransition = {
+//                        val from = getTabIndex(initialState.destination.route)
+//                        val to = getTabIndex(targetState.destination.route)
+//                        Log.d("destinations" ,  "from: ${initialState.destination.route}, to: $to")
+//                        Log.d("destinations" ,  "from: $from, to: $to")
+//                        when {
+//                            from == null || to == null -> fadeIn(animationSpec = tween(700))
+//                            from == to -> EnterTransition.None
+//
+//                            to > from -> slideIntoContainer(
+//                                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+//                                animationSpec = tween(500)
+//                            )
+//                            else -> slideIntoContainer(
+//                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+//                                animationSpec = tween(500)
+//                            )
+//                        }
+//                    },
+//                    exitTransition = {
+//                        val from = getTabIndex(initialState.destination.route)
+//                        val to = getTabIndex(targetState.destination.route)
+//                        when {
+//                            from == null || to == null -> fadeOut(animationSpec = tween(700))
+//                            from == to -> ExitTransition.None
+//
+//                            to > from -> slideOutOfContainer(
+//                                towards = AnimatedContentTransitionScope.SlideDirection.Left,
+//                                animationSpec = tween(500)
+//                            )
+//                            else -> slideOutOfContainer(
+//                                towards = AnimatedContentTransitionScope.SlideDirection.Right,
+//                                animationSpec = tween(500)
+//                            )
+//                        }
+//                    },
+//                    popEnterTransition = {
+//                        val from = getTabIndex(initialState.destination.route)
+//                        val to = getTabIndex(targetState.destination.route)
+//
+//                        when {
+//                            from == null || to == null ->
+//                                fadeIn(animationSpec = tween(700))
+//
+//                            from == to -> EnterTransition.None
+//                            to > from ->
+//                                slideIntoContainer(
+//                                    AnimatedContentTransitionScope.SlideDirection.Left,
+//                                    tween(500)
+//                                )
+//
+//                            else ->
+//                                slideIntoContainer(
+//                                    AnimatedContentTransitionScope.SlideDirection.Right,
+//                                    tween(500)
+//                                )
+//                        }
+//                    },
+//
+//                    popExitTransition = {
+//                        val from = getTabIndex(initialState.destination.route)
+//                        val to = getTabIndex(targetState.destination.route)
+//
+//                        when {
+//                            from == null || to == null ->
+//                                fadeOut(animationSpec = tween(700))
+//
+//                            from == to -> ExitTransition.None
+//
+//                            to > from ->
+//                                slideOutOfContainer(
+//                                    AnimatedContentTransitionScope.SlideDirection.Left,
+//                                    tween(300)
+//                                )
+//
+//                            else ->
+//                                slideOutOfContainer(
+//                                    AnimatedContentTransitionScope.SlideDirection.Right,
+//                                    tween(300)
+//                                )
+//                        }
+//                    }
                 ) {
                     composable(Screen.Catalog.route) {
                         CatalogScreen(
@@ -217,3 +308,13 @@ fun MainScaffold(
         )
     }
 }
+
+//private fun getTabIndex(route: String?): Int? {
+//    return when (route) {
+//        Screen.Catalog.route -> 0
+//        Screen.Cart.route -> 1
+//        Screen.Profile.route -> 2
+//        else -> null
+//    }
+//}
+
