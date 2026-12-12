@@ -15,6 +15,7 @@ object CartItemMapper {
             name = response.product.name,
             price = response.product.price,
             imageUrl = response.product.imageUrl,
+            stockQuantity = response.product.stockQuantity,
             available = response.product.available
         )
         return CartItem(

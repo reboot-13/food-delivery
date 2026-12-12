@@ -27,6 +27,12 @@ object OrderMapper{
             orderType = order.orderType,
             totalPrice = order.totalPrice,
 
+            executingPointId = order.executingPointId,
+            executingPointTitle = order.executingPointTitle,
+            executingPointAddress = order.executingPointAddress,
+            executingPointLatitude = order.executingPointLatitude,
+            executingPointLongitude = order.executingPointLongitude,
+
             deliveryAddress = order.deliveryAddress,
             deliveryLatitude = order.deliveryLatitude,
             deliveryLongitude = order.deliveryLongitude,

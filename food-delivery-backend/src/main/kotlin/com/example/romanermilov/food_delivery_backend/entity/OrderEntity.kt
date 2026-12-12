@@ -44,6 +44,24 @@ class OrderEntity (
     @Column(name = "order_type", nullable = false)
     var orderType: OrderType,
 
+    // Точка, обслуживающая заказ
+    @Column(name = "executing_point_id")
+    var executingPointId: Long? = null,
+
+    @Column(name = "executing_point_title", length = 100)
+    var executingPointTitle: String? = null,
+
+    @Column(name = "executing_point_address", length = 255)
+    var executingPointAddress: String? = null,
+
+    @Column(name = "executing_point_latitude", precision = 9, scale = 6)
+    var executingPointLatitude: BigDecimal? = null,
+
+    @Column(name = "executing_point_longitude", precision = 9, scale = 6)
+    var executingPointLongitude: BigDecimal? = null,
+
+
+    //пункт при самовывозе
     @Column(name = "pickup_point_id")
     var pickupPointId: Long? = null,
 
@@ -59,6 +77,8 @@ class OrderEntity (
     @Column(name = "pickup_point_longitude", precision = 9, scale = 6)
     var pickupPointLongitude: BigDecimal? = null,
 
+
+    // адрес доставки
     @Column(name = "delivery_address", length = 255)
     var deliveryAddress: String?,
 

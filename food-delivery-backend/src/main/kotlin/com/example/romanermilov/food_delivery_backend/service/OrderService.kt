@@ -13,6 +13,7 @@ import com.example.romanermilov.food_delivery_backend.entity.enum.OrderType
 import com.example.romanermilov.food_delivery_backend.entity.enum.UserRole
 import com.example.romanermilov.food_delivery_backend.exception.AddressNotFoundException
 import com.example.romanermilov.food_delivery_backend.exception.IncorrectAuthData
+import com.example.romanermilov.food_delivery_backend.exception.InsufficientStockException
 import com.example.romanermilov.food_delivery_backend.exception.InvalidOrderDestinationException
 import com.example.romanermilov.food_delivery_backend.exception.NotEnoughAccessRights
 import com.example.romanermilov.food_delivery_backend.exception.OrderIsEmptyException
@@ -25,6 +26,7 @@ import com.example.romanermilov.food_delivery_backend.repository.AddressReposito
 import com.example.romanermilov.food_delivery_backend.repository.OrderRepository
 import com.example.romanermilov.food_delivery_backend.repository.PickupPointRepository
 import com.example.romanermilov.food_delivery_backend.repository.ProductRepository
+import com.example.romanermilov.food_delivery_backend.repository.ProductStockRepository
 import jakarta.transaction.Transactional
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
@@ -38,7 +40,9 @@ class OrderService (
     private val productRepository: ProductRepository,
     private val addressRepository: AddressRepository,
     private val pickupPointRepository: PickupPointRepository,
-    private val cartItemService: CartItemService
+    private val cartItemService: CartItemService,
+    private val executingPointService: ExecutingPointService,
+    private val stockRepository: ProductStockRepository
 ) {
     private fun getUser(): UserEntity {
         val authentication = SecurityContextHolder.getContext().authentication
@@ -78,6 +82,33 @@ class OrderService (
         return product
     }
 
+    private fun validateAndDeductStocks(orderItems: List<OrderItemEntity>, executingPointId: Long) {
+
+        val productIds = orderItems.map { it.product.id!!}
+
+        val stocks = stockRepository.findAllForUpdate(
+            pickupPointId = executingPointId,
+            productIds= productIds
+        ).associateBy { it.product.id }
+
+        orderItems.forEach { orderItem ->
+            val productId = orderItem.product.id!!
+            val availableQuantity = stocks[productId]?.quantity ?: 0
+
+            if (orderItem.quantity > availableQuantity) {
+                throw InsufficientStockException(
+                    productId = productId,
+                    productName = orderItem.product.name,
+                    requestedQuantity = orderItem.quantity,
+                    availableQuantity = availableQuantity)
+            }
+        }
+        orderItems.forEach { orderItem ->
+            val stock = stocks.getValue(orderItem.product.id!!)
+            stock.quantity -= orderItem.quantity
+        }
+    }
+
     private fun createOrderItems(request: CreateOrderRequest, order: OrderEntity): List<OrderItemEntity> {
 
         val orderItems = mergeDuplicateItems(request.items)
@@ -100,12 +131,17 @@ class OrderService (
             throw OrderIsEmptyException()
         }
 
+        requireNotNull (request.items.all { it.quantity > 0 }) {
+            "Product quantity must be positive"
+        }
+
         validateDestination(request)
 
         val user = getUser()
 
         val deliveryAddress: AddressEntity?
         val pickupPoint: PickupPointEntity?
+        val executingPoint: PickupPointEntity
 
         when (request.orderType) {
 
@@ -120,6 +156,10 @@ class OrderService (
                     }
 
                 pickupPoint = null
+                executingPoint = executingPointService.getExecutingPointForDelivery(
+                    latitude = deliveryAddress.latitude.toDouble(),
+                    longitude = deliveryAddress.longitude.toDouble()
+                )
             }
 
             OrderType.PICKUP -> {
@@ -132,6 +172,7 @@ class OrderService (
                             request.pickupPointId
                         )
                     }
+                executingPoint = pickupPoint
             }
         }
 
@@ -149,10 +190,21 @@ class OrderService (
             pickupPointAddress = pickupPoint?.address,
             pickupPointLatitude = pickupPoint?.latitude,
             pickupPointLongitude = pickupPoint?.longitude,
+
+            executingPointId = executingPoint.id,
+            executingPointTitle = executingPoint.title,
+            executingPointAddress = executingPoint.address,
+            executingPointLatitude = executingPoint.latitude,
+            executingPointLongitude = executingPoint.longitude
         )
 
         order.items = createOrderItems(request, order).toMutableList()
         order.totalPrice = calculateTotalPrice(order.items)
+
+        validateAndDeductStocks(
+            orderItems = order.items,
+            executingPointId = executingPoint.id!!
+            )
 
         val savedOrder = orderRepository.save(order)
         cartItemService.clearCart()
@@ -237,5 +289,4 @@ class OrderService (
             }
         }
     }
-
 }

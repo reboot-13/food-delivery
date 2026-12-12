@@ -10,6 +10,4 @@ sealed class ProfileUIState {
     data object UnauthorizedAuth: ProfileUIState()
 
     data class Authorized(val user: User): ProfileUIState()
-
-    data class Error (val message: String): ProfileUIState()
 }

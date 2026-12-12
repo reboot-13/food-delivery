@@ -141,8 +141,8 @@ class ProfileViewModel @Inject constructor (
                                     )
                             }
 
-                            else -> _uiState.value = ProfileUIState.Error(
-                                authResult.exception.message ?: "Неизвестная ошибка"
+                            else -> _validationState.value = _validationState.value.copy(
+                                commonError = "Не удалось подключиться к серверу"
                             )
                         }
                     }
@@ -198,7 +198,9 @@ class ProfileViewModel @Inject constructor (
                                 _validationState.value =
                                     _validationState.value.copy(registerError = "Пользователь с таким номером телефона уже существует")
                             }
-                            else -> _uiState.value = ProfileUIState.Error(registerResult.exception.message ?: "Неизвестная ошибка")
+                            else -> _validationState.value = _validationState.value.copy(
+                                commonError = "Не удалось подключиться к серверу"
+                            )
                         }
                     }
                     is NetworkResult.Success -> {
@@ -233,7 +235,9 @@ class ProfileViewModel @Inject constructor (
     private suspend fun loadUserData() {
         when (val userResult = profileRepository.getCurrentUser()) {
             is NetworkResult.Error ->
-                _uiState.value = ProfileUIState.Error(userResult.exception.message ?: "Неизвестная ошибка")
+                _validationState.value = _validationState.value.copy(
+                    commonError = "Не удалось подключиться к серверу"
+                )
             is NetworkResult.Success ->
                 userSession.setUser(userResult.data)
         }

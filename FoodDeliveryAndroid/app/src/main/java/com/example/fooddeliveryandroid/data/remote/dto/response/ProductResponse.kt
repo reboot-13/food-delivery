@@ -10,6 +10,7 @@ val price: BigDecimal,
 val imageUrl: String?,
 val weight: Short?,
 val calories: Short?,
+val stockQuantity: Int?,
 val available: Boolean,
 val category: CategoryShortResponse
 )

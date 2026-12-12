@@ -133,9 +133,6 @@ fun ProfileScreen (
                 )
             }
         }
-
-        is ProfileUIState.Error ->
-            Text(state.message)
     }
 }
 

@@ -4,7 +4,9 @@ import com.example.romanermilov.food_delivery_backend.dto.response.ShortProductR
 import com.example.romanermilov.food_delivery_backend.entity.ProductEntity
 
 object ProductMapper {
-    fun toResponse(product: ProductEntity): ProductResponse {
+    fun toResponse(
+        product: ProductEntity,
+        stockQuantity: Int? = null): ProductResponse {
         return ProductResponse(
             id = product.id!!,
             name = product.name,
@@ -13,19 +15,8 @@ object ProductMapper {
             imageUrl = product.imageUrl,
             weight = product.weight,
             calories = product.calories,
+            stockQuantity = stockQuantity,
             available = product.available,
             category = CategoryMapper.toShortResponse(product.category))
-    }
-
-    fun toShortResponse(product: ProductEntity): ShortProductResponse{
-        return ShortProductResponse(
-            id = product.id!!,
-            name = product.name,
-            price = product.price,
-            weight = product.weight,
-            available = product.available,
-            imageUrl = product.imageUrl,
-            category = CategoryMapper.toShortResponse(product.category)
-        )
     }
 }

@@ -42,6 +42,7 @@ object ProductMapper {
             name = productResponse.name,
             imageUrl = productResponse.imageUrl,
             price = productResponse.price,
+            stockQuantity = productResponse.stockQuantity,
             available = productResponse.available
         )
     }

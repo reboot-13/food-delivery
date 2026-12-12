@@ -20,7 +20,7 @@ fun RegisterForm(
     val registerForm by viewModel.registerFormState.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
 
-    AuthFormContainer{
+    AuthFormContainer (commonError = validationState.commonError){
         AuthTextField(
             value = registerForm.name,
             onValueChange = viewModel::onRegisterNameChanged,

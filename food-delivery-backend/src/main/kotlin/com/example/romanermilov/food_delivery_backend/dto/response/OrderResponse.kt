@@ -12,6 +12,12 @@ data class OrderResponse (
     val orderType: OrderType,
     val totalPrice: BigDecimal,
 
+    val executingPointId: Long?,
+    val executingPointTitle: String?,
+    val executingPointAddress: String?,
+    val executingPointLatitude: BigDecimal?,
+    val executingPointLongitude: BigDecimal?,
+
     val deliveryAddress: String?,
     val deliveryLatitude: BigDecimal?,
     val deliveryLongitude: BigDecimal?,

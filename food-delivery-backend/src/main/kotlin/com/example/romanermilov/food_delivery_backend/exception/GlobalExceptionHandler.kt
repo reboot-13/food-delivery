@@ -183,4 +183,33 @@ class GlobalExceptionHandler {
             .status(status)
             .body(exceptionResponse)
     }
+
+    @ExceptionHandler (DeliveryUnavailableException ::class)
+    fun handleDeliveryUnavailableException (exception: DeliveryUnavailableException ): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.BAD_REQUEST
+        val exceptionResponse = ErrorResponse(
+            status = status.value(),
+            error = "Delivery is unavailable for this address",
+            message = exception.message!!,
+            timestamp = LocalDateTime.now().toString()
+        )
+        return ResponseEntity
+            .status(status)
+            .body(exceptionResponse)
+    }
+
+    @ExceptionHandler (InsufficientStockException ::class)
+    fun handleInsufficientStockException (exception: InsufficientStockException ): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.CONFLICT
+        val exceptionResponse = ErrorResponse(
+            status = status.value(),
+            error = "Insufficient stock for some product in order ",
+            message = exception.message!!,
+            timestamp = LocalDateTime.now().toString()
+        )
+        return ResponseEntity
+            .status(status)
+            .body(exceptionResponse)
+    }
+
 }

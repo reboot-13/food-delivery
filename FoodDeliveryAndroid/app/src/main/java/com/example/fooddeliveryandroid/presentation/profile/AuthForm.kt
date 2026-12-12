@@ -70,7 +70,7 @@ fun AuthForm(
     val authForm by viewModel.authFormState.collectAsStateWithLifecycle()
     val isSubmitting by viewModel.isSubmitting.collectAsStateWithLifecycle()
 
-    AuthFormContainer {
+    AuthFormContainer(commonError = validationState.commonError) {
         AuthTextField(
             value = authForm.phoneNumber,
             onValueChange = viewModel::onAuthPhoneChanged,
@@ -289,7 +289,8 @@ fun AuthTextField(
 
 @Composable
 fun AuthFormContainer(
-    content: @Composable ColumnScope.() -> Unit
+    commonError: String? = null,
+    content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -298,15 +299,26 @@ fun AuthFormContainer(
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .widthIn(max = 480.dp)
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = 24.dp, vertical = 32.dp),
-            verticalArrangement = Arrangement.Center,
-            content = content
-        )
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 480.dp)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                verticalArrangement = Arrangement.Center,
+                content = content
+            )
+            if (commonError != null) {
+                Text(
+                    text = commonError,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
+
     }
 }
 

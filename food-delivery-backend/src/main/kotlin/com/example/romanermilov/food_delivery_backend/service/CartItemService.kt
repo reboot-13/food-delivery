@@ -45,7 +45,8 @@ class CartItemService (
     }
 
     fun clearCart() {
-        cartItemRepository.deleteAll()
+        val user = getUser()
+        cartItemRepository.deleteAllByUserId(user.id!!)
     }
 
     @Transactional

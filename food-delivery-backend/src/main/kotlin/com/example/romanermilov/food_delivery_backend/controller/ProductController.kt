@@ -13,13 +13,19 @@ import org.springframework.web.bind.annotation.RestController
 @RequestMapping("/products")
 class ProductController (val productService: ProductService) {
     @GetMapping
-    fun getProducts(@RequestParam(required = false) categoryId: Long?): List<ProductResponse> {
-        return if (categoryId == null) productService.getAllProducts()
-        else productService.getAllProductsByCategoryId(categoryId)
+    fun getProducts(
+        @RequestParam(required = false) executingPointId: Long?,
+    ): List<ProductResponse> {
+        return productService.getAllProducts(executingPointId = executingPointId)
+
     }
     @GetMapping("/{productId}")
-    fun getProductById(@PathVariable productId: Long): ProductResponse {
-        return productService.getProductById(productId)
+    fun getProductById(
+        @PathVariable productId: Long,
+        @RequestParam(required = false) executingPointId: Long?): ProductResponse {
+        return productService.getProductById(
+            id = productId,
+            executingPointId = executingPointId)
     }
 }
 

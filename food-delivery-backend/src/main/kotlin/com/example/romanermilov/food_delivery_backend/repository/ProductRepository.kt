@@ -6,5 +6,4 @@ import java.util.Optional
 interface ProductRepository: JpaRepository<ProductEntity, Long> {
     fun findByAvailableTrue(): List<ProductEntity>
     fun findByCategoryId(categoryId: Long): List<ProductEntity>
-
 }

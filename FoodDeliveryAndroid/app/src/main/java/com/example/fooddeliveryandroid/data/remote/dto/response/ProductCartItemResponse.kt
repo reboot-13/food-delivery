@@ -7,5 +7,6 @@ data class ProductCartItemResponse(
     val name: String,
     val price: BigDecimal,
     val imageUrl: String?,
+    val stockQuantity: Int,
     val available: Boolean
 )

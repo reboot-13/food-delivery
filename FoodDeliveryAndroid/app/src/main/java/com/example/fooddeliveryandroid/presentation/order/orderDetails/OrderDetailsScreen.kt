@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowBackIosNew
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -72,22 +73,18 @@ fun TopBar(
             .padding(horizontal = 16.dp),
 
         ) {
-        IconButton(
-            onClick = {
-                onGoBack()
-            },
+        IconButton (
+            onClick = onGoBack,
             modifier = Modifier
+                .size(48.dp)
                 .align(Alignment.CenterStart)
-                .clip(RoundedCornerShape(32.dp))
-                .background(MaterialTheme.colorScheme.primary)
-                .size(36.dp)
+
         ) {
             Icon(
-                imageVector = Icons.Outlined.ArrowBackIosNew,
+                imageVector = Icons.Outlined.ArrowBack,
                 contentDescription = "Назад",
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(16.dp)
-            )
+
+                )
         }
         Text(
             text = "Заказ $orderId",

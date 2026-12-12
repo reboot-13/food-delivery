@@ -10,6 +10,7 @@ data class Product (
     val imageUrl: String? = null,
     val weight: Short? = null,
     val calories: Short? = null,
+    val stockQuantity: Int? = null,
     val available: Boolean,
     val category: Category? = null
 )

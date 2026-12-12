@@ -11,4 +11,6 @@ interface CartItemRepository: JpaRepository<CartItemEntity, Long> {
     fun findByProductIdAndUserId(productId: Long, userId: Long): Optional<CartItemEntity>
 
     fun deleteByUserIdAndProductId(userId: Long, productId: Long)
+
+    fun deleteAllByUserId(userId: Long)
 }

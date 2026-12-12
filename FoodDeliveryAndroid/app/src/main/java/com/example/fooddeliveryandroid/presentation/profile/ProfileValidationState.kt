@@ -5,7 +5,8 @@ data class ProfileValidationState (
     val name: String? = null,
     val password: String? = null,
     val authError: String? = null,
-    val registerError: String? = null
+    val registerError: String? = null,
+    val commonError: String? = null
 ) {
     val isValid: Boolean
         get() =
