@@ -1,19 +1,14 @@
 package com.example.fooddeliveryandroid.domain.useCase
 
+fun russianPhoneDigits(input: String): String {
+    val digits = input.filter { it in '0'..'9' }
+    val hasPrefix = input.trimStart().startsWith("+7") ||
+        (digits.length == 11 && digits.first() in "78")
+    return (if (hasPrefix) digits.drop(1) else digits).take(10)
+}
+
 fun formatRussianPhoneNumber(input: String): String {
-    var digits = input.filter { it.isDigit() }
-
-    when {
-        input.trimStart().startsWith("+7") -> {
-            digits = digits.drop(1)
-        }
-
-        digits.length == 11 && (digits.startsWith("7") || digits.startsWith("8")) -> {
-            digits = digits.drop(1)
-        }
-    }
-
-    digits = digits.take(10)
+    val digits = russianPhoneDigits(input)
 
     return buildString {
         append("+7")

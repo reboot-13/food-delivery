@@ -59,7 +59,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.fooddeliveryandroid.domain.useCase.formatRussianPhoneNumber
+import com.example.fooddeliveryandroid.domain.useCase.russianPhoneDigits
 
 @Composable
 fun AuthForm(
@@ -102,7 +102,7 @@ fun AuthForm(
             Text(
                 text = validationState.authError,
                 color = Color(0xFFDB5856),
-                style = MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall,
             )
         }
 
@@ -134,18 +134,16 @@ fun AuthTextField(
     onImeAction: (() -> Unit)? = null
 ) {
 
+    val fieldText = if (isPhoneNumber) russianPhoneDigits(value) else value
     var textFieldValue by rememberSaveable(
         stateSaver = TextFieldValue.Saver
     ) {
-        mutableStateOf(TextFieldValue(value))
+        mutableStateOf(TextFieldValue(fieldText, TextRange(fieldText.length)))
     }
 
-    LaunchedEffect(value) {
-        if (value != textFieldValue.text) {
-            textFieldValue = TextFieldValue(
-                text = value,
-                selection = TextRange(value.length)
-            )
+    LaunchedEffect(fieldText) {
+        if (fieldText != textFieldValue.text) {
+            textFieldValue = TextFieldValue(fieldText, TextRange(fieldText.length))
         }
     }
 
@@ -161,62 +159,14 @@ fun AuthTextField(
 
         onValueChange = { newValue ->
             if (isPhoneNumber) {
-                val oldText = textFieldValue.text
-                val newText = newValue.text
-
-                val isBackspace =
-                    newText.length < oldText.length &&
-                            newValue.selection.start < textFieldValue.selection.start
-
-                val input = if (isBackspace) {
-                    val oldCursor = textFieldValue.selection.start
-
-                    // Количество цифр до курсора
-                    val digitsBeforeCursor = oldText
-                        .take(oldCursor)
-                        .count { it.isDigit() }
-
-                    // Удаляем предыдущую цифру
-                    val digits = oldText.filter { it.isDigit() }
-                        .let { currentDigits ->
-                            if (digitsBeforeCursor > 1) {
-                                currentDigits.removeRange(
-                                    digitsBeforeCursor - 1,
-                                    digitsBeforeCursor
-                                )
-                            } else {
-                                currentDigits
-                            }
-                        }
-
-                    "+${digits}"
+                val previous = textFieldValue.text
+                val digits = if (previous.length == 10 && newValue.text.startsWith(previous)) {
+                    previous
                 } else {
-                    newText
+                    russianPhoneDigits(newValue.text)
                 }
-
-                val digitsBeforeCursor = if (isBackspace) {
-                    (textFieldValue.text
-                        .take(textFieldValue.selection.start)
-                        .count { it.isDigit() } - 1).coerceAtLeast(0)
-                } else {
-                    newValue.text
-                        .take(newValue.selection.start)
-                        .count { it.isDigit() }
-                }
-
-                val formatted = formatRussianPhoneNumber(input)
-
-                val cursorPosition = getCursorPosition(
-                    formattedText = formatted,
-                    digitsBeforeCursor = digitsBeforeCursor
-                )
-
-                textFieldValue = TextFieldValue(
-                    text = formatted,
-                    selection = TextRange(cursorPosition)
-                )
-
-                onValueChange(formatted)
+                textFieldValue = TextFieldValue(digits, TextRange(digits.length))
+                if (digits != previous) onValueChange("+7$digits")
             } else {
                 textFieldValue = newValue
                 onValueChange(newValue.text)
@@ -238,10 +188,10 @@ fun AuthTextField(
                 onImeAction?.invoke()
             }
         ),
-        visualTransformation = if (isPassword && !passwordVisible) {
-            PasswordVisualTransformation()
-        } else {
-            VisualTransformation.None
+        visualTransformation = when {
+            isPhoneNumber -> RussianPhoneVisualTransformation
+            isPassword && !passwordVisible -> PasswordVisualTransformation()
+            else -> VisualTransformation.None
         },
         trailingIcon = {
             if (isPassword) {
@@ -334,7 +284,8 @@ fun AuthPrimaryButton(
         enabled = !isLoading,
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp),
+            .height(54.dp)
+            .padding(top = 12.dp),
         shape = RoundedCornerShape(14.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = Color(0xFFC48787),
@@ -403,25 +354,4 @@ fun AuthNavigateButton(
             )
         }
     }
-}
-
-fun getCursorPosition(
-    formattedText: String,
-    digitsBeforeCursor: Int
-): Int {
-    if (digitsBeforeCursor == 0) return 2
-
-    var digitsCount = 0
-
-    formattedText.forEachIndexed { index, char ->
-        if (char.isDigit()) {
-            digitsCount++
-
-            if (digitsCount == digitsBeforeCursor + 1) {
-                return index + 1
-            }
-        }
-    }
-
-    return formattedText.length
 }

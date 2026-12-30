@@ -1,5 +1,6 @@
 package com.example.fooddeliveryandroid.presentation.cart
 
+import android.R.attr.enabled
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.fooddeliveryandroid.domain.model.Address
 import com.example.fooddeliveryandroid.domain.model.CartItem
 import com.example.fooddeliveryandroid.domain.model.CartItemAvailability
@@ -85,6 +85,7 @@ import com.example.fooddeliveryandroid.domain.model.OrderItem
 import com.example.fooddeliveryandroid.domain.model.PickupPoint
 import com.example.fooddeliveryandroid.domain.model.enums.OrderStatus
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
+import com.example.fooddeliveryandroid.domain.useCase.formatPrice
 import com.example.fooddeliveryandroid.presentation.order.OrderStatusBar
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderAddressField
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
@@ -92,6 +93,7 @@ import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
 import com.example.fooddeliveryandroid.presentation.product.QuantitySelector
 import com.example.fooddeliveryandroid.presentation.splash.LoadingProcess
+import java.math.BigDecimal
 
 @Composable
 fun CartScreen (
@@ -235,11 +237,10 @@ fun ShoppingCart(
 
     val haveInsufficientStock = cartItems.any {
         it.availability is CartItemAvailability.InsufficientStock
+                || it.availability is CartItemAvailability.Unavailable
     }
 
-    val totalPrice = cartItems.sumOf { item ->
-        item.product.price.toInt() * item.quantity
-    }
+    val totalPrice = cartItems.sumOf { it.totalPrice }
 
     val orderType by viewModel.orderType.collectAsStateWithLifecycle()
     val selectedAddress by viewModel.selectedAddress.collectAsStateWithLifecycle()
@@ -355,47 +356,65 @@ fun ShoppingCart(
             }
 
             item (key = "totalPrice") {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                TotalPriceBlock(
+                    canCreateOrder = canCreateOrder,
+                    totalPrice = totalPrice,
+                    onCreateOrder = {
+                        viewModel.createOrder(cartItems = cartItems)
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
                         .animateItem(
                             placementSpec = spring(
-                                stiffness = Spring.StiffnessMediumLow
-                            ),
-                            fadeInSpec = tween(200),
-                            fadeOutSpec = tween(150)
-                        )
-                ) {
-                    Text(
-                        text = "Итого",
-                        style = MaterialTheme.typography.bodySmall,
-                        fontWeight = FontWeight.Light,
-                        fontSize = 12.sp,
-                        textAlign = TextAlign.Center
-                    )
-                    Text(
-                        text = "$totalPrice ₽",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Button(
-                        onClick = {
-                            viewModel.createOrder(cartItems)
-                        },
-                        enabled = canCreateOrder
-                    ) {
-                        Text("Оформить заказ")
-                    }
-                }
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                fadeInSpec = tween(200),
+                fadeOutSpec = tween(150)
+                )
+                )
             }
 
             item {
                 Spacer(modifier = Modifier.height(120.dp))
             }
+        }
+    }
+}
+
+@Composable
+fun TotalPriceBlock(
+    modifier: Modifier = Modifier,
+    totalPrice: BigDecimal,
+    canCreateOrder: Boolean,
+    onCreateOrder: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .fillMaxWidth()
+    ) {
+        Text(
+            text = "Итого",
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Light,
+            fontSize = 12.sp,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = totalPrice.formatPrice(),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Normal,
+            fontSize = 18.sp,
+            textAlign = TextAlign.Center
+        )
+
+        Button(
+            onClick = onCreateOrder,
+            enabled = canCreateOrder,
+            modifier = Modifier.fillMaxWidth(0.7f)
+        ) {
+            Text(
+                text = "Оформить заказ",
+                style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -500,7 +519,7 @@ fun CartItemCard(
                 Text(
                     text = product.name,
                     style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    fontWeight = FontWeight.Normal,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -557,10 +576,10 @@ fun CartItemCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
-                    text = "${product.price.toInt() * cartItem.quantity} ₽",
+                    text = cartItem.totalPrice.formatPrice(),
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Normal
                 )
                 when (availability) {
                     CartItemAvailability.Unavailable -> {
@@ -650,7 +669,7 @@ fun OrderCreatedContent(
             if (order.status == OrderStatus.CANCELLED)
                 "Повторить заказ"
             else
-                "Оформить ещё один"
+                "Заказать ещё"
 
         Box(modifier = Modifier
             .fillMaxWidth()
@@ -679,7 +698,8 @@ fun OrderCreatedContent(
 
                     Text(
                         text = buttonText,
-                        textAlign = TextAlign.Center
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }

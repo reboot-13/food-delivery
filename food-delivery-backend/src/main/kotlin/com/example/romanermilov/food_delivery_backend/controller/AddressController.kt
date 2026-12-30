@@ -1,6 +1,7 @@
 package com.example.romanermilov.food_delivery_backend.controller
 
 import com.example.romanermilov.food_delivery_backend.dto.request.CreateAddressRequest
+import com.example.romanermilov.food_delivery_backend.dto.request.DeliveryAvailabilityRequest
 import com.example.romanermilov.food_delivery_backend.dto.request.UpdateAddressRequest
 import com.example.romanermilov.food_delivery_backend.dto.response.AddressResponse
 import com.example.romanermilov.food_delivery_backend.service.AddressService
@@ -33,6 +34,10 @@ class AddressController(
     ): AddressResponse {
         return addressService.getAddress(addressId)
     }
+
+    @PostMapping("/delivery-availability")
+    fun isDeliveryAvailable(@Valid @RequestBody request: DeliveryAvailabilityRequest): Boolean =
+        addressService.isDeliveryAvailable(request.latitude.toDouble(), request.longitude.toDouble())
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

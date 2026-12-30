@@ -13,12 +13,17 @@ import com.example.fooddeliveryandroid.domain.model.AddressMapSelection
 import com.example.fooddeliveryandroid.domain.model.DeliveryCities
 import com.example.fooddeliveryandroid.domain.model.DeliveryCity
 import com.example.fooddeliveryandroid.domain.useCase.buildAddressText
+import com.example.fooddeliveryandroid.presentation.address.DeliveryIssue
+import com.example.fooddeliveryandroid.presentation.address.deliveryIssue
+import com.example.fooddeliveryandroid.presentation.address.isDeliveryUnavailable
 import com.yandex.mapkit.search.SuggestItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -52,7 +57,7 @@ class AddressFormViewModel @Inject constructor(
 
         editingAddressId = addressId
 
-        viewModelScope.launch {
+        resolvingJob = viewModelScope.launch {
             if (addressId != null) {
                 loadAddress(addressId)
             } else {
@@ -63,16 +68,19 @@ class AddressFormViewModel @Inject constructor(
 
     fun onAddressQueryChanged(query: String) {
         suggestingJob?.cancel()
+        resolvingJob?.cancel()
 
         _uiState.update { state ->
             state.copy(
                 addressQuery = query,
                 mapSelection = null,
+                isResolvingSuggestion = false,
+                deliveryIssue = null,
                 street = "",
                 house = "",
                 isSuggestionsExpanded = query.trim().length >= 3,
                 suggestedAddresses = emptyList(),
-                error = null
+                formError = null
             )
         }
 
@@ -109,7 +117,7 @@ class AddressFormViewModel @Inject constructor(
                     state.copy(
                         suggestedAddresses = suggestions .take(6),
                         isSuggestionsExpanded = suggestions.isNotEmpty(),
-                        error = null
+                        formError = null
                     )
                 }
             } catch (e: CancellationException){
@@ -119,14 +127,14 @@ class AddressFormViewModel @Inject constructor(
                     it.copy(
                         suggestedAddresses = emptyList(),
                         isSuggestionsExpanded = false,
-                        error = "Ничего не нашли :("
+                        formError = "Ничего не нашли :("
                     )
                 }
             }
         }
     }
 
-    private fun onResolvedAddressSelected(
+    private suspend fun onResolvedAddressSelected(
         selection: AddressMapSelection
     ) {
         _uiState.update { state ->
@@ -144,10 +152,23 @@ class AddressFormViewModel @Inject constructor(
                     .ifBlank { selection.formattedAddress.orEmpty() },
                 suggestedAddresses = emptyList(),
                 isSuggestionsExpanded = false,
-                isResolvingSuggestion = false,
-                error = null
+                isResolvingSuggestion = true,
+                deliveryIssue = null,
+                formError = null
             )
         }
+        val result = addressRepository.isDeliveryAvailable(selection.latitude, selection.longitude)
+        currentCoroutineContext().ensureActive()
+        _uiState.update { state ->
+            state.copy(isResolvingSuggestion = false, deliveryIssue = result.deliveryIssue())
+        }
+    }
+
+    fun retryDeliveryCheck() {
+        val state = _uiState.value
+        if (state.deliveryIssue != DeliveryIssue.CHECK_FAILED) return
+        val selection = state.mapSelection ?: return
+        resolvingJob = viewModelScope.launch { onResolvedAddressSelected(selection) }
     }
 
     fun clearAddressSuggestions() {
@@ -155,7 +176,7 @@ class AddressFormViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 suggestedAddresses = emptyList(),
-                error = null
+                isSuggestionsExpanded = false
             )
         }
     }
@@ -192,19 +213,18 @@ class AddressFormViewModel @Inject constructor(
                 suggestedAddresses = emptyList(),
                 isSuggestionsExpanded = false,
                 isResolvingSuggestion = true,
-                error = null
+                mapSelection = null,
+                deliveryIssue = null,
+                formError = null
             )
         }
 
         resolvingJob = viewModelScope.launch {
-            try {
-                val selection = geocoder.resolveSuggestion(
+            val selection = try {
+                geocoder.resolveSuggestion(
                     item = item,
                     city = city
                 )
-
-                onResolvedAddressSelected(selection)
-
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -212,10 +232,13 @@ class AddressFormViewModel @Inject constructor(
                     it.copy(
                         isSuggestionsExpanded = false,
                         isResolvingSuggestion = false,
-                        error = "Не удалось определить координаты адреса"
+                        formError = "Не удалось определить координаты адреса"
                     )
                 }
+                return@launch
             }
+            ensureActive()
+            onResolvedAddressSelected(selection)
         }
     }
 
@@ -223,7 +246,7 @@ class AddressFormViewModel @Inject constructor(
         val state = _uiState.value
         if (!validateAddress()) return
 
-        val selection = _uiState.value.mapSelection
+        val selection = state.mapSelection ?: return
 
 
         val request = CreateAddressRequest(
@@ -236,7 +259,7 @@ class AddressFormViewModel @Inject constructor(
         floor = state.floor.trim().takeIf { it.isNotEmpty() }?.toShortOrNull(),
         intercom = state.intercom.trim().takeIf { it.isNotEmpty() },
         comment = state.comment.trim().takeIf { it.isNotEmpty() },
-        latitude = BigDecimal.valueOf(selection!!.latitude),
+        latitude = BigDecimal.valueOf(selection.latitude),
         longitude = BigDecimal.valueOf(selection.longitude)
     )
 
@@ -244,7 +267,7 @@ class AddressFormViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 isSaving = true,
-                error = null
+                formError = null
             )
         }
         try {
@@ -259,10 +282,7 @@ class AddressFormViewModel @Inject constructor(
 
                 }
                 is NetworkResult.Error -> {
-                    when (result.code) {
-                        400 -> _uiState.update { it.copy(error = "Проверьте введённые данные")}
-                        else -> _uiState.update { it.copy(error = "Не удалось сохранить адрес") }
-                    }
+                    onSaveFailed(result, selection)
                 }
             }
         } finally {
@@ -273,10 +293,11 @@ class AddressFormViewModel @Inject constructor(
 
     fun updateAddress() {
         val addressId = editingAddressId ?: return
+        if (!_uiState.value.canSave) return
 
         viewModelScope.launch {
             _uiState.update {
-                it.copy(isSaving = true, error = null)
+                it.copy(isSaving = true, formError = null)
             }
 
             val state = _uiState.value
@@ -287,7 +308,7 @@ class AddressFormViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        error = "Не удалось определить координаты адреса"
+                        formError = "Не удалось определить координаты адреса"
                     )
                 }
                 return@launch
@@ -321,13 +342,21 @@ class AddressFormViewModel @Inject constructor(
                 }
 
                 is NetworkResult.Error -> {
-                    _uiState.update {
-                        it.copy(
-                            isSaving = false,
-                            error = result.exception.message
-                        )
-                    }
+                    onSaveFailed(result, selection)
                 }
+            }
+        }
+    }
+
+    private fun onSaveFailed(result: NetworkResult.Error, selection: AddressMapSelection) {
+        _uiState.update { state ->
+            when {
+                state.mapSelection != selection -> state.copy(isSaving = false)
+                result.isDeliveryUnavailable -> state.copy(isSaving = false, deliveryIssue = DeliveryIssue.UNAVAILABLE)
+                else -> state.copy(
+                    isSaving = false,
+                    formError = if (result.code == 400) "Проверьте введённые данные" else "Не удалось сохранить адрес"
+                )
             }
         }
     }
@@ -335,7 +364,7 @@ class AddressFormViewModel @Inject constructor(
     private fun validateAddress(): Boolean {
         val state = _uiState.value
 
-        if (state.isSaving) return false
+        if (!state.canSave) return false
 
         val error = when {
             state.city.isBlank() -> {
@@ -373,7 +402,7 @@ class AddressFormViewModel @Inject constructor(
         }
 
         _uiState.update {
-            it.copy(error = error)
+            it.copy(formError = error)
         }
 
         return error == null
@@ -385,6 +414,7 @@ class AddressFormViewModel @Inject constructor(
 
     fun onCitySelected(city: DeliveryCity) {
         suggestingJob?.cancel()
+        resolvingJob?.cancel()
 
         _uiState.update { state ->
             state.copy(
@@ -395,7 +425,10 @@ class AddressFormViewModel @Inject constructor(
                 entrance = "",
                 mapSelection = null,
                 suggestedAddresses = emptyList(),
-                error = null
+                isSuggestionsExpanded = false,
+                isResolvingSuggestion = false,
+                deliveryIssue = null,
+                formError = null
             )
         }
     }
@@ -422,14 +455,14 @@ class AddressFormViewModel @Inject constructor(
 
     private fun updateForm(update: AddressFormUiState.() -> AddressFormUiState) {
         _uiState.update {state ->
-            state.update().copy(error = null)
+            state.update().copy(formError = null)
         }
     }
 
     private suspend fun loadAddress(addressId: Long) {
         _uiState.update {
             it.copy(
-                error = null
+                formError = null
             )
         }
 
@@ -460,7 +493,7 @@ class AddressFormViewModel @Inject constructor(
             is NetworkResult.Error -> {
                 _uiState.update {
                     it.copy(
-                        error = result.exception.message
+                        formError = result.exception.message
                     )
                 }
             }
@@ -494,7 +527,7 @@ class AddressFormViewModel @Inject constructor(
                     city = availableCity ?: state.city,
                     street = selection.street.orEmpty(),
                     house = selection.house.orEmpty(),
-                    error = null
+                    formError = null
                 )
             }
         }

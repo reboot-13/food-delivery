@@ -1,9 +1,14 @@
 package com.example.fooddeliveryandroid.domain.model
 
+import java.math.BigDecimal
+
 data class CartItem (
     val product: Product,
     val quantity: Int
 ) {
+    val totalPrice: BigDecimal
+        get() = product.price * quantity.toBigDecimal()
+
     val availability: CartItemAvailability
         get() {
             val stocks = product.stockQuantity

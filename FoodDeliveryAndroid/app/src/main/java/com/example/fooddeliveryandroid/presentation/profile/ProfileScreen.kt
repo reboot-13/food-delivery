@@ -1,5 +1,6 @@
 package com.example.fooddeliveryandroid.presentation.profile
 
+import android.R.attr.subtitle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -68,7 +69,6 @@ fun ProfileScreen (
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val validationState by viewModel.validationState.collectAsStateWithLifecycle()
-    val selectedAddress by viewModel.selectedAddress.collectAsStateWithLifecycle()
     when (val state = uiState.value) {
 
         is ProfileUIState.Loading -> LoadingProcess()
@@ -123,7 +123,6 @@ fun ProfileScreen (
                 UserProfile(
                     state.user,
                     onShowOrders = onShowOrders,
-                    selectedAddress = selectedAddress,
                     modifier =  Modifier.weight(1f)
                 )
                 LogoutButton(
@@ -141,7 +140,6 @@ fun ProfileScreen (
 @Composable
 fun UserProfile(
     user: User,
-    selectedAddress: Address?,
     onShowOrders: () -> Unit,
     modifier: Modifier = Modifier,
     ){
@@ -216,7 +214,6 @@ fun UserProfile(
            UserSection(
                 icon = Icons.Outlined.PersonOutline,
                 title = "Личные данные",
-                subtitle = "Имя и номер телефона",
                 onClick = {
                     isEditProfileSheetVisible = true
                 }
@@ -226,9 +223,7 @@ fun UserProfile(
         item {
             UserSection(
                 icon = Icons.Outlined.LocationOn,
-                title = "Адрес доставки",
-                subtitle = selectedAddress?.let(::buildAddressText)
-                    ?: "Выберите адрес",
+                title = "Мои адреса",
                 onClick = {
                     isAddressSheetVisible = true
                 }
@@ -239,7 +234,6 @@ fun UserProfile(
             UserSection(
                 icon = Icons.Outlined.ReceiptLong,
                 title = "Мои заказы",
-                subtitle = "История заказов",
                 onClick = onShowOrders
             )
         }
@@ -261,7 +255,7 @@ private fun UserHeader(
         Text(
             text = user.name,
             style = MaterialTheme.typography.labelLarge,
-            fontSize = 34.sp
+            fontSize = 30.sp
         )
 
         Spacer(modifier = Modifier.height(6.dp))
@@ -278,7 +272,6 @@ private fun UserHeader(
 private fun UserSection(
     icon: ImageVector,
     title: String,
-    subtitle: String,
     onClick: () -> Unit
 ) {
     Surface(
@@ -325,18 +318,9 @@ private fun UserSection(
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.height(3.dp))
-
-                Text(
-                    text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    fontWeight = FontWeight.Normal,
+                    fontSize = 16.sp
                 )
             }
 

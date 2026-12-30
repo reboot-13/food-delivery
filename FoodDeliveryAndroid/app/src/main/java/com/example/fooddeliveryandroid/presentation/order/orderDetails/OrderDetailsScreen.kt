@@ -34,12 +34,13 @@ fun OrderDetailsScreen (
 ) {
 
     val order by viewModel.order.collectAsStateWithLifecycle()
+    val cancelStates by viewModel.cancelStates.collectAsStateWithLifecycle()
 
     LaunchedEffect(orderId) {
         viewModel.setOrderId(orderId)
     }
     Scaffold() { innerPadding ->
-        order?.let { order ->
+        order?.takeIf { it.id == orderId }?.let { order ->
             Column(modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)) {
@@ -50,7 +51,9 @@ fun OrderDetailsScreen (
                     }
                 )
                 OrderDetailsContent(
-                    order = order
+                    order = order,
+                    cancelState = cancelStates[order.id],
+                    onCancelOrder = viewModel::cancelOrder
                 )
             }
         } ?: LoadingProcess()

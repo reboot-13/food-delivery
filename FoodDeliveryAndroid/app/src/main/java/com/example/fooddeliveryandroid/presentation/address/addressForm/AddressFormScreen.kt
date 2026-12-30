@@ -54,6 +54,7 @@ import com.example.fooddeliveryandroid.domain.model.Address
 import com.example.fooddeliveryandroid.domain.model.AddressMapSelection
 import com.example.fooddeliveryandroid.domain.model.DeliveryCities
 import com.example.fooddeliveryandroid.domain.model.DeliveryCity
+import com.example.fooddeliveryandroid.presentation.address.DeliveryIssue
 import com.yandex.mapkit.search.SuggestItem
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -118,7 +119,7 @@ fun AddressFormScreen(
                             } else viewModel.createAddress()
 
                         },
-                        enabled = !uiState.isSaving
+                        enabled = uiState.canSave
                     ) {
                         if (uiState.isSaving) {
                             CircularProgressIndicator(
@@ -159,8 +160,15 @@ fun AddressFormScreen(
             StreetAndHouseField(
                 uiState = uiState,
                 onQueryChanged = viewModel::onAddressQueryChanged,
-                onSuggestionSelected = viewModel::onSuggestionSelected,
-                onDismissSuggestions = viewModel::clearAddressSuggestions
+                onSuggestionSelected = { item ->
+                    if (item.action == SuggestItem.Action.SEARCH) {
+                        keyboardController?.hide()
+                        focusManager.clearFocus()
+                    }
+                    viewModel.onSuggestionSelected(item)
+                },
+                onDismissSuggestions = viewModel::clearAddressSuggestions,
+                onRetry = viewModel::retryDeliveryCheck
             )
 
             Text(
@@ -226,8 +234,8 @@ fun AddressFormScreen(
                 placeholder = "Например, дом, работа"
             )
 
-            uiState.error?.let { error ->
-                AddressFormError(message = error)
+            if (uiState.deliveryIssue == null) {
+                uiState.error?.let { AddressFormError(message = it) }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -320,11 +328,12 @@ private fun CityDropdownField(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StreetAndHouseField(
+internal fun StreetAndHouseField(
     uiState: AddressFormUiState,
     onQueryChanged: (String) -> Unit,
     onSuggestionSelected: (SuggestItem) -> Unit,
-    onDismissSuggestions: () -> Unit
+    onDismissSuggestions: () -> Unit,
+    onRetry: () -> Unit
 ) {
     var addressFieldValue by remember {
         mutableStateOf(TextFieldValue(uiState.addressQuery))
@@ -353,9 +362,14 @@ private fun StreetAndHouseField(
         OutlinedTextField(
             value = addressFieldValue,
             onValueChange = { newValue ->
+                val textChanged = newValue.text != addressFieldValue.text
                 addressFieldValue = newValue
-                onQueryChanged(newValue.text)
+                if (textChanged) onQueryChanged(newValue.text)
             },
+            isError = uiState.deliveryIssue != null,
+            trailingIcon = if (uiState.isResolvingSuggestion) {
+                { CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp) }
+            } else null,
             label = {
                 Text("Улица и дом")
             },
@@ -407,6 +421,14 @@ private fun StreetAndHouseField(
             }
         }
     }
+
+    val error = uiState.error
+    if (uiState.deliveryIssue != null && error != null) {
+        AddressFormError(
+            message = error,
+            onRetry = if (uiState.deliveryIssue == DeliveryIssue.CHECK_FAILED) onRetry else null
+        )
+    }
 }
 
 @Composable
@@ -439,7 +461,8 @@ private fun AddressFormTextField(
 
 @Composable
 private fun AddressFormError(
-    message: String
+    message: String,
+    onRetry: (() -> Unit)? = null
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -453,14 +476,19 @@ private fun AddressFormError(
         ) {
             Text(
                 text = message,
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error
             )
-            Icon(
-                imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = message,
-                tint = MaterialTheme.colorScheme.error
-            )
+            if (onRetry != null) {
+                TextButton(onClick = onRetry) { Text("Повторить") }
+            } else {
+                Icon(
+                    imageVector = Icons.Outlined.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }

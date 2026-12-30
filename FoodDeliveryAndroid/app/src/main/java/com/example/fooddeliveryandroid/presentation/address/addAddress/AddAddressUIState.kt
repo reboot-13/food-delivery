@@ -9,6 +9,7 @@ data class AddAddressUIState (
     ),
     val isGeocoding: Boolean = false,
     val error: String? = null,
+    val canRetry: Boolean = false,
 )
 
 object AddressMapDefaults {

@@ -1,6 +1,7 @@
 package com.example.fooddeliveryandroid.data.repository
 
 import com.example.fooddeliveryandroid.data.remote.dto.request.CreateAddressRequest
+import com.example.fooddeliveryandroid.data.remote.dto.request.DeliveryAvailabilityRequest
 import com.example.fooddeliveryandroid.data.remote.dto.request.UpdateAddressRequest
 import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
 import com.example.fooddeliveryandroid.data.remote.network.SafeApiCall
@@ -28,6 +29,11 @@ class AddressRepository @Inject constructor(
             AddressMapper.responseToModel(response)
         }
     }
+
+    suspend fun isDeliveryAvailable(latitude: Double, longitude: Double): NetworkResult<Boolean> =
+        safeApiCall {
+            addressApi.isDeliveryAvailable(DeliveryAvailabilityRequest(latitude, longitude))
+        }
 
     suspend fun createAddress(
         request: CreateAddressRequest

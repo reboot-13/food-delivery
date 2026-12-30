@@ -1,6 +1,7 @@
 package com.example.fooddeliveryandroid.presentation.address.addressForm
 
 import com.example.fooddeliveryandroid.domain.model.AddressMapSelection
+import com.example.fooddeliveryandroid.presentation.address.DeliveryIssue
 import com.yandex.mapkit.search.SuggestItem
 
 data class AddressFormUiState(
@@ -25,5 +26,9 @@ data class AddressFormUiState(
     val isResolvingSuggestion: Boolean = false,
 
     val isSaving: Boolean = false,
-    val error: String? = null
-)
+    val deliveryIssue: DeliveryIssue? = null,
+    val formError: String? = null
+) {
+    val error: String? get() = deliveryIssue?.message ?: formError
+    val canSave: Boolean get() = !isSaving && !isResolvingSuggestion && deliveryIssue == null
+}

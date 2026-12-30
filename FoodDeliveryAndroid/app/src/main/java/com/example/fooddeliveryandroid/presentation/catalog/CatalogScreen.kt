@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -51,6 +52,7 @@ import com.example.fooddeliveryandroid.domain.model.CatalogProduct
 import com.example.fooddeliveryandroid.domain.model.Category
 import com.example.fooddeliveryandroid.domain.model.Product
 import com.example.fooddeliveryandroid.presentation.AppSnackBar
+import com.example.fooddeliveryandroid.domain.useCase.formatPrice
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderAddressField
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
@@ -288,7 +290,7 @@ fun CategorySection(
             text = category.name,
             modifier = Modifier.padding(16.dp),
             style = MaterialTheme.typography.labelLarge,
-            fontSize = 30.sp
+            fontSize = 24.sp
         )
 
         LazyRow(
@@ -342,7 +344,8 @@ fun ProductCard (
             Text(
                 text = product.name,
                 style = MaterialTheme.typography.titleMedium,
-                fontSize = 18.sp,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal,
                 modifier = Modifier.fillMaxWidth()
             )
             PriceAndQuantitySelectorBlock(
@@ -376,7 +379,7 @@ fun PriceAndQuantitySelectorBlock (
             .height(100.dp)
     ) {
         Text(
-            text = "${price.stripTrailingZeros()} ₽",
+            text = price.formatPrice(),
             style = MaterialTheme.typography.bodySmall,
         )
 

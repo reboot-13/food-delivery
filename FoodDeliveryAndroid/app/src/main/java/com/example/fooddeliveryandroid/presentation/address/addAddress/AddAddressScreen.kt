@@ -171,6 +171,7 @@ fun AddAddressScreen(
             ) {
                 AddressMapBottomPanel(
                     uiState = uiState,
+                    onRetry = viewModel::retry,
                     onEnterManually = {
                         onEnterManually(
                             uiState.selection
@@ -206,6 +207,7 @@ fun BoxScope.PickerMarker() {
 @Composable
 fun AddressMapBottomPanel(
     uiState: AddAddressUIState,
+    onRetry: () -> Unit,
     onEnterManually: () -> Unit,
     onContinueToForm: () -> Unit,
     modifier: Modifier = Modifier
@@ -221,40 +223,41 @@ fun AddressMapBottomPanel(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            when {
-                uiState.isGeocoding -> {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                }
-                uiState.selection.formattedAddress != null -> {
-                    TextButton(
-                        onClick = {
-                            onEnterManually ()
-                        }
-                    ) {
+            if (uiState.isGeocoding) {
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+            } else {
+                val address = uiState.selection.formattedAddress
+                if (!address.isNullOrBlank()) {
+                    TextButton(onClick = onEnterManually) {
                         Text(
-                            text = uiState.selection.formattedAddress,
+                            text = address,
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.SemiBold,
                             fontSize = 13.sp,
                             color = Color.DarkGray
                         )
                     }
-
-                    AddAddressButton(
-                        onContinueToForm = onContinueToForm
-                    )
-
-                    EnterAddressManuallyButton (onEnterManually = onEnterManually, modifier = modifier)
                 }
-
-                else -> {
-                    Text(
-                        uiState.error ?: "Переместите карту, чтобы выбрать адрес",
+                when {
+                    uiState.error != null -> {
+                        Text(
+                            text = uiState.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center
+                        )
+                        if (uiState.canRetry) {
+                            TextButton(onClick = onRetry) { Text("Повторить") }
+                        }
+                    }
+                    !address.isNullOrBlank() -> AddAddressButton(onContinueToForm)
+                    else -> Text(
+                        text = "Переместите карту, чтобы выбрать адрес",
                         style = MaterialTheme.typography.bodyLarge,
                         fontSize = 18.sp
                     )
-                    EnterAddressManuallyButton (onEnterManually = onEnterManually, modifier = modifier)
                 }
+                EnterAddressManuallyButton(onEnterManually = onEnterManually, modifier = modifier)
             }
 
         }

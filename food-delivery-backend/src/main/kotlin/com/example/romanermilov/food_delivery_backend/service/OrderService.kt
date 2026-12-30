@@ -9,9 +9,11 @@ import com.example.romanermilov.food_delivery_backend.entity.OrderItemEntity
 import com.example.romanermilov.food_delivery_backend.entity.PickupPointEntity
 import com.example.romanermilov.food_delivery_backend.entity.ProductEntity
 import com.example.romanermilov.food_delivery_backend.entity.UserEntity
+import com.example.romanermilov.food_delivery_backend.entity.enum.OrderStatus
 import com.example.romanermilov.food_delivery_backend.entity.enum.OrderType
 import com.example.romanermilov.food_delivery_backend.entity.enum.UserRole
 import com.example.romanermilov.food_delivery_backend.exception.AddressNotFoundException
+import com.example.romanermilov.food_delivery_backend.exception.CantCancelOrderException
 import com.example.romanermilov.food_delivery_backend.exception.IncorrectAuthData
 import com.example.romanermilov.food_delivery_backend.exception.InsufficientStockException
 import com.example.romanermilov.food_delivery_backend.exception.InvalidOrderDestinationException
@@ -28,9 +30,11 @@ import com.example.romanermilov.food_delivery_backend.repository.PickupPointRepo
 import com.example.romanermilov.food_delivery_backend.repository.ProductRepository
 import com.example.romanermilov.food_delivery_backend.repository.ProductStockRepository
 import jakarta.transaction.Transactional
+import org.springframework.data.jpa.domain.AbstractPersistable_.id
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
 import java.math.BigDecimal
+import java.time.LocalDateTime
 import kotlin.collections.component1
 import kotlin.collections.component2
 
@@ -289,4 +293,38 @@ class OrderService (
             }
         }
     }
+
+    @Transactional
+    fun cancelOrder(orderId: Long) :OrderResponse {
+        val user = getUser()
+        val order =
+            orderRepository
+                .findOrderByIdAndUser(orderId, user)
+                ?: throw OrderNotFoundException()
+
+        if (order.status != OrderStatus.CREATED) {
+            throw CantCancelOrderException()
+        }
+        restoreStocks(order)
+
+        order.status = OrderStatus.CANCELLED
+        order.updatedAt = LocalDateTime.now()
+        return OrderMapper.orderToResponse(order)
+    }
+
+    private fun restoreStocks(order: OrderEntity) {
+        val productIds = order.items.map { it.product.id!! }
+
+        val stocks = stockRepository.findAllForUpdate(
+            pickupPointId = order.executingPointId!!,
+            productIds = productIds
+        )
+
+
+        stocks.forEach { stock ->
+            stock.quantity += order.items.firstOrNull { it.product.id == stock.product.id }?.quantity ?: 0
+        }
+
+    }
+
 }

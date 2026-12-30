@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,8 +60,8 @@ import com.example.fooddeliveryandroid.R
 import com.example.fooddeliveryandroid.domain.model.CatalogProduct
 import com.example.fooddeliveryandroid.domain.model.Product
 import com.example.fooddeliveryandroid.presentation.AppSnackBar
+import com.example.fooddeliveryandroid.domain.useCase.formatPrice
 import kotlinx.coroutines.flow.SharedFlow
-import java.math.BigDecimal
 
 @Composable
 fun ProductScreen(
@@ -185,8 +184,8 @@ fun ProductDetails (product: Product, modifier: Modifier) {
         ) {
             Text(
                 text = product.name,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 24.sp)
+                fontWeight = FontWeight.Normal,
+                fontSize = 20.sp)
             Text(
                 text = "${product.weight} г",
                 color = Color.Gray,
@@ -218,9 +217,9 @@ private fun BottomBar (
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "${catalogProduct.product.price.stripTrailingZeros()} ₽" ,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = 28.sp,
+            text = catalogProduct.product.price.formatPrice(),
+            style = MaterialTheme.typography.bodyMedium,
+            fontSize = 24.sp,
         )
 
         QuantitySelector(
@@ -229,7 +228,7 @@ private fun BottomBar (
             onUpdateQuantity = onUpdateQuantity,
             onAddToCart = onAddToCart,
             canIncrease = canIncrease,
-            height = 48.dp
+            height = 48.dp,
         )
 
 

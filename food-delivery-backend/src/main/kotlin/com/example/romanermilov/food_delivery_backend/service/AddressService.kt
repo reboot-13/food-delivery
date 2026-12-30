@@ -29,6 +29,13 @@ class AddressService(
     }
 
 
+    fun isDeliveryAvailable(latitude: Double, longitude: Double): Boolean =
+        executingPointService.findExecutingPointForDelivery(
+            latitude = latitude,
+            longitude = longitude,
+            activePoints = pickupPointRepository.findAllByActiveTrueOrderByTitleAsc()
+        ) != null
+
     fun getUserAddresses(): List<AddressResponse> {
         val user = getUser()
         val addresses = addressRepository.findAllByUserId(requireNotNull(user.id))

@@ -2,6 +2,7 @@ package com.example.fooddeliveryandroid.data.remote.network.api
 
 import com.example.fooddeliveryandroid.data.remote.dto.response.AddressResponse
 import com.example.fooddeliveryandroid.data.remote.dto.request.CreateAddressRequest
+import com.example.fooddeliveryandroid.data.remote.dto.request.DeliveryAvailabilityRequest
 import com.example.fooddeliveryandroid.data.remote.dto.request.UpdateAddressRequest
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -19,6 +20,9 @@ interface AddressApi {
     suspend fun getAddress(
         @Path("id") addressId: Long
     ): AddressResponse
+
+    @POST("addresses/delivery-availability")
+    suspend fun isDeliveryAvailable(@Body request: DeliveryAvailabilityRequest): Boolean
 
     @POST("addresses")
     suspend fun createAddress(

@@ -1,12 +1,5 @@
 package com.example.fooddeliveryandroid.presentation.navigation
 
-import android.util.Log
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
@@ -55,7 +48,7 @@ fun MainScaffold(
     val navBackStackEntry by mainNavController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
 
-    val exceptBottomBarScreenRoutes = listOf("order/", "addAddress", "addressForm")
+    val exceptBottomBarScreenRoutes = listOf("order", "addAddress", "addressForm", "orders")
 
     val showBottomBar = exceptBottomBarScreenRoutes.none { destination ->
         currentRoute?.startsWith(destination) == true
@@ -72,7 +65,9 @@ fun MainScaffold(
                     BottomBar(
                         currentRoute = currentRoute,
                         onRouteChange = { route ->
-                            mainNavController.navigate(route)
+                            if (route != currentRoute) {
+                                mainNavController.navigate(route)
+                            }
                         }
                     )
                 }

@@ -1,5 +1,6 @@
 package com.example.fooddeliveryandroid.presentation.order.orderDetails
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,8 +22,10 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.ShoppingBag
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -42,6 +47,8 @@ import com.example.fooddeliveryandroid.domain.model.Order
 import com.example.fooddeliveryandroid.domain.model.OrderItem
 import com.example.fooddeliveryandroid.domain.model.enums.OrderStatus
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
+import com.example.fooddeliveryandroid.domain.useCase.formatPrice
+import com.example.fooddeliveryandroid.presentation.order.CancelOrderState
 import com.example.fooddeliveryandroid.presentation.order.OrderStatusBar
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
@@ -49,7 +56,9 @@ import java.math.BigDecimal
 
 @Composable
 fun OrderDetailsContent(
+    onCancelOrder: () -> Unit,
     order: Order,
+    cancelState: CancelOrderState? = null,
 ) {
     var selectedProductId by rememberSaveable() {
         mutableStateOf<Long?>(null)
@@ -92,6 +101,16 @@ fun OrderDetailsContent(
                 totalPrice = order.totalPrice
             )
         }
+
+        if (order.status == OrderStatus.CREATED) {
+            item {
+                Spacer(Modifier.height(30.dp))
+                CancelOrder(
+                    state = cancelState,
+                    onCancelOrder = onCancelOrder
+                )
+            }
+        }
     }
 }
 
@@ -112,7 +131,7 @@ private fun TotalPriceBlock(totalPrice: BigDecimal) {
                 color = Color.Gray,
                 fontSize = 12.sp)
             Text(
-                text = "${totalPrice.stripTrailingZeros()} ₽",
+                text = totalPrice.formatPrice(),
                 style = MaterialTheme.typography.labelLarge,
                 fontSize = 20.sp
             )
@@ -124,6 +143,52 @@ private fun TotalPriceBlock(totalPrice: BigDecimal) {
             ) {
                 Text("Чек заказа")
             }
+        }
+    }
+}
+
+@Composable
+private fun CancelOrder(
+    state: CancelOrderState?,
+    onCancelOrder: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        if (state is CancelOrderState.Failed) {
+            Text(
+                text = state.message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+        }
+        if (state == CancelOrderState.InProgress) {
+            Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(22.dp).semantics {
+                        contentDescription = "Отменяем заказ"
+                    },
+                    strokeWidth = 2.dp
+                )
+            }
+            return@Column
+        }
+        OutlinedButton(
+            onClick = onCancelOrder,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.error
+            ),
+            modifier = Modifier.fillMaxWidth(0.7f)
+        ) {
+            Text(
+                text = "Отменить заказ",
+                Modifier.padding(vertical = 6.dp),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
     }
 }
@@ -170,7 +235,7 @@ fun OrderItemCard(
                 modifier = Modifier.weight(1f)
             )
             Text(
-                text = "${orderItem.priceAtPurchase.stripTrailingZeros()} ₽ x ${orderItem.quantity}",
+                text = "${orderItem.priceAtPurchase.formatPrice()} x ${orderItem.quantity}",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.padding(end = 12.dp)
             )

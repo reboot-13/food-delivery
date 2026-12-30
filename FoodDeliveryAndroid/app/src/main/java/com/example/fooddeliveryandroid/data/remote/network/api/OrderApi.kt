@@ -5,6 +5,7 @@ import com.example.fooddeliveryandroid.data.remote.dto.request.CreateOrderReques
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 
 
@@ -19,4 +20,7 @@ interface OrderApi {
 
     @POST("orders")
     suspend fun createOrder(@Body createOrderRequest: CreateOrderRequest): OrderResponse
+
+    @PUT("orders/{orderId}/cancel")
+    suspend fun cancelOrder(@Path("orderId") orderId: Long): OrderResponse
 }

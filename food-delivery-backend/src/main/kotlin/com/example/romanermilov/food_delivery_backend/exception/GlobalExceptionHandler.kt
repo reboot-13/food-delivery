@@ -213,4 +213,18 @@ class GlobalExceptionHandler {
             .body(exceptionResponse)
     }
 
+    @ExceptionHandler (CantCancelOrderException ::class)
+    fun handleCantCancelOrderException (exception: CantCancelOrderException ): ResponseEntity<ErrorResponse> {
+        val status = HttpStatus.CONFLICT
+        val exceptionResponse = ErrorResponse(
+            status = status.value(),
+            error = "Cant cancel order, its already in progress\"",
+            message = exception.message!!,
+            timestamp = LocalDateTime.now().toString()
+        )
+        return ResponseEntity
+            .status(status)
+            .body(exceptionResponse)
+    }
+
 }

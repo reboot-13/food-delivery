@@ -37,20 +37,6 @@ class ProfileViewModel @Inject constructor (
     private val _uiState = MutableStateFlow<ProfileUIState>(ProfileUIState.Loading)
     val uiState = _uiState.asStateFlow()
 
-    val selectedAddress: StateFlow<Address?> =
-        combine(
-            userSession.currentUser,
-            checkoutPreferencesRepository.selectedAddressId
-        ) { user, selectedAddressId ->
-            user?.addresses?.firstOrNull { address ->
-                address.id == selectedAddressId
-            }
-        }.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null
-        )
-
     private val _validationState =
         MutableStateFlow(ProfileValidationState())
     val validationState = _validationState.asStateFlow()

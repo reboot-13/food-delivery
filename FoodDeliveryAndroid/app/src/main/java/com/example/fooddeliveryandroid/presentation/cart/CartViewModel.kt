@@ -14,6 +14,8 @@ import com.example.fooddeliveryandroid.domain.model.Order
 import com.example.fooddeliveryandroid.domain.model.PickupPoint
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
 import com.example.fooddeliveryandroid.domain.useCase.QuantityUpdater
+import com.example.fooddeliveryandroid.presentation.address.DELIVERY_UNAVAILABLE_MESSAGE
+import com.example.fooddeliveryandroid.presentation.address.isDeliveryUnavailable
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,14 +32,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val DELIVERY_UNAVAILABLE_MESSAGE =
-    "Сейчас мы не доставляем по этому адресу"
-
-internal fun isDeliveryUnavailable(orderType: OrderType, address: Address?): Boolean =
+fun isDeliveryUnavailable(orderType: OrderType, address: Address?): Boolean =
     orderType == OrderType.DELIVERY && address != null && address.executingPointId == null
 
-internal fun NetworkResult.Error.createOrderMessage(orderType: OrderType): String =
-    if (orderType == OrderType.DELIVERY && code == 400 && apiCode == "DELIVERY_UNAVAILABLE") {
+fun NetworkResult.Error.createOrderMessage(orderType: OrderType): String =
+    if (orderType == OrderType.DELIVERY && isDeliveryUnavailable) {
         DELIVERY_UNAVAILABLE_MESSAGE
     } else {
         "Ошибка создания заказа, проверьте подключение к интернету или повторите позже"

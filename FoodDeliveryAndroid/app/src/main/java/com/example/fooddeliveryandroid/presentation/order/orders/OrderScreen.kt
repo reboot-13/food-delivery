@@ -42,6 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fooddeliveryandroid.domain.model.Order
 import com.example.fooddeliveryandroid.domain.model.OrderItem
 import com.example.fooddeliveryandroid.domain.model.enums.OrderStatus
+import com.example.fooddeliveryandroid.domain.useCase.formatPrice
+import com.example.fooddeliveryandroid.presentation.order.CancelOrderState
 import com.example.fooddeliveryandroid.presentation.order.orderDetails.OrderDetailsContent
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.splash.LoadingProcess
@@ -56,23 +58,29 @@ fun OrderScreen(
     onGoBack: () -> Unit
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
+    val cancelStates by viewModel.cancelStates.collectAsStateWithLifecycle()
 
     when(val result = uiState.value) {
         is OrderUIState.Error -> {
-
+            Column {
+                OrdersHeader(onGoBack)
+                Text(result.message, modifier = Modifier.padding(16.dp))
+            }
         }
         is OrderUIState.Success -> {
             Scaffold() { innerPadding ->
 
                 Column (
-                    modifier = Modifier.padding(top = innerPadding.calculateTopPadding())
+                    modifier = Modifier.padding(innerPadding)
                 ){
                     OrdersHeader( onGoBack =  onGoBack )
                     if (result.orders.isEmpty()) {
                         EmptyOrdersScreen(onGoToCatalog = onGoToCatalog)
                     } else {
                         SuccessOrders(
-                            orders = result.orders
+                            orders = result.orders,
+                            cancelStates = cancelStates,
+                            onCancelOrder = viewModel::cancelOrder
                         )
                     }
                 }
@@ -140,31 +148,36 @@ private fun OrdersHeader(onGoBack: () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SuccessOrders(
+fun SuccessOrders(
     modifier: Modifier = Modifier,
     orders: List<Order>,
+    cancelStates: Map<Long, CancelOrderState> = emptyMap(),
+    onCancelOrder: (Order) -> Unit
 ) {
     val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
     val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 
-    var selectedOrder by rememberSaveable {
-        mutableStateOf<Order?>(null)
+    var selectedOrderId by rememberSaveable {
+        mutableStateOf<Long?>(null)
     }
 
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
 
-    if (selectedOrder != null) {
-
+    orders.firstOrNull { it.id == selectedOrderId }?.let { selectedOrder ->
         ModalBottomSheet(
             modifier = Modifier
                 .fillMaxHeight()
                 .padding(top = 80.dp),
-            onDismissRequest = {selectedOrder = null},
+            onDismissRequest = { selectedOrderId = null },
             sheetState = sheetState
         ) {
-            OrderDetailsContent(selectedOrder!!)
+            OrderDetailsContent(
+                order = selectedOrder,
+                cancelState = cancelStates[selectedOrder.id],
+                onCancelOrder = { onCancelOrder(selectedOrder) }
+            )
         }
     }
 
@@ -179,9 +192,7 @@ private fun SuccessOrders(
                 order = order,
                 timeFormatter = timeFormatter,
                 dateFormatter = dateFormatter,
-                onOrderClick = { order ->
-                    selectedOrder = order
-                }
+                onOrderClick = { selectedOrderId = it.id }
             )
         }
     }
@@ -223,7 +234,7 @@ private fun OrderCard(
                         text = "Заказ #${order.id}",
                         style = MaterialTheme.typography.labelLarge)
                     Text(
-                        text = "${order.totalPrice.stripTrailingZeros()} ₽",
+                        text = order.totalPrice.formatPrice(),
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -259,12 +270,11 @@ private fun OrderStatusBlock(
         Text(
             text = status.description,
             modifier = Modifier.padding(
-                horizontal = 12.dp,
                 vertical = 6.dp
             ),
+            textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
             fontSize = 14.sp,
-            textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onPrimary
         )
     }
