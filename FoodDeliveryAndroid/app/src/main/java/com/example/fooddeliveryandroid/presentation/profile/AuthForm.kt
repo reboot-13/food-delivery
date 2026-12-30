@@ -311,12 +311,13 @@ fun AuthFormContainer(
                 verticalArrangement = Arrangement.Center,
                 content = content
             )
-            if (commonError != null) {
-                Text(
-                    text = commonError,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall)
-            }
+
+            Text(
+                text = commonError ?: "",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1)
+
         }
 
     }

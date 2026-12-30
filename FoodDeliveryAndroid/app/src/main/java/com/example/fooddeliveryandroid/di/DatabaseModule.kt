@@ -2,6 +2,7 @@ package com.example.fooddeliveryandroid.di
 
 import android.content.Context
 import androidx.room.Room
+import com.example.fooddeliveryandroid.data.local.migration.MIGRATION_2_3
 import com.example.fooddeliveryandroid.data.local.room.AppDataBase
 import com.example.fooddeliveryandroid.data.local.room.dao.CartItemDao
 import com.example.fooddeliveryandroid.data.local.room.dao.CategoryDao
@@ -26,7 +27,9 @@ object DatabaseModule {
             context = context,
             klass = AppDataBase::class.java,
             name = "food_delivery.db"
-        ).build()
+        )
+            .addMigrations(MIGRATION_2_3)
+            .build()
     }
 
     @Singleton

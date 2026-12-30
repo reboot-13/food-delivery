@@ -16,7 +16,7 @@ import com.example.fooddeliveryandroid.data.local.room.dao.ProductDao
         CartItemEntity::class,
         ProductEntity::class,
         CategoryEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 @TypeConverters(BigDecimalConverter::class)

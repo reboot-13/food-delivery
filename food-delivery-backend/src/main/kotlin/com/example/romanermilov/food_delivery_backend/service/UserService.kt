@@ -6,25 +6,19 @@ import com.example.romanermilov.food_delivery_backend.dto.request.UpdateUserRequ
 import com.example.romanermilov.food_delivery_backend.dto.response.AuthResponse
 import com.example.romanermilov.food_delivery_backend.dto.response.UserResponse
 import com.example.romanermilov.food_delivery_backend.entity.UserEntity
-import com.example.romanermilov.food_delivery_backend.exception.IncorrectAuthData
-import com.example.romanermilov.food_delivery_backend.exception.PhoneNumberAlreadyExistsException
-import com.example.romanermilov.food_delivery_backend.exception.UserAlreadyExistsException
-import com.example.romanermilov.food_delivery_backend.exception.UserByIdNotFoundException
-import com.example.romanermilov.food_delivery_backend.exception.UserNotFoundException
-import com.example.romanermilov.food_delivery_backend.mapper.AddressMapper
+import com.example.romanermilov.food_delivery_backend.exception.*
 import com.example.romanermilov.food_delivery_backend.mapper.UserMapper
-import com.example.romanermilov.food_delivery_backend.repository.AddressRepository
 import com.example.romanermilov.food_delivery_backend.repository.UserRepository
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import java.util.Optional
+import java.util.*
 
 @Service
 class UserService(
     private val userRepository: UserRepository,
-    private val addressRepository: AddressRepository,
+    private val addressService: AddressService,
     private val passwordEncoder: PasswordEncoder,
     private val jwtService: JwtService
 ) {
@@ -66,8 +60,7 @@ class UserService(
 
     fun getUser(): UserResponse {
         val user = getCurrentUser()
-        val addresses = addressRepository.findAllByUserId(requireNotNull(user.id))
-            .map(AddressMapper::toResponse)
+        val addresses = addressService.getUserAddresses()
         return UserMapper.toResponse(user, addresses)
     }
 
@@ -126,12 +119,10 @@ class UserService(
         user.phoneNumber = request.phoneNumber
 
         val savedUser = userRepository.save(user)
-        val addresses = addressRepository.findAllByUserId(user.id!!)
+        val addresses = addressService.getUserAddresses()
 
         return UserMapper.toResponse(
             user = savedUser,
-            addresses = addresses.map {
-                AddressMapper.toResponse(it)
-            })
+            addresses = addresses)
     }
 }

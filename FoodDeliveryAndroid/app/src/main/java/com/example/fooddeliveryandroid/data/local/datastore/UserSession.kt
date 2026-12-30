@@ -46,7 +46,8 @@ class UserSession @Inject constructor(
         _currentUser.value = user
     }
 
-    fun clear (){
+    suspend fun clear (){
+        clearLastCreatedOrderId()
         _currentUser.value = null
     }
 

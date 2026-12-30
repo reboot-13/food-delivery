@@ -14,5 +14,6 @@ data class Address(
     val intercom: String?,
     val comment: String?,
     val latitude: BigDecimal,
-    val longitude: BigDecimal
+    val longitude: BigDecimal,
+    val executingPointId: Long?
 )

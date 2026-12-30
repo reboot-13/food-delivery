@@ -129,6 +129,7 @@ class ProfileViewModel @Inject constructor (
 
         viewModelScope.launch {
             _isSubmitting.value = true
+            userSession.clear()
 
             try {
                 when (val authResult = profileRepository.auth(authRequest)) {

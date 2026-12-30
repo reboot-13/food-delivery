@@ -131,7 +131,7 @@ class OrderService (
             throw OrderIsEmptyException()
         }
 
-        requireNotNull (request.items.all { it.quantity > 0 }) {
+        require (request.items.all { it.quantity > 0 }) {
             "Product quantity must be positive"
         }
 

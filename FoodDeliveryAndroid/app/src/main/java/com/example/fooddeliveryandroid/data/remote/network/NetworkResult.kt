@@ -8,6 +8,7 @@ sealed class NetworkResult<out T> {
 
     data class Error(
         val exception: Throwable,
-        val code: Int? = null
+        val code: Int? = null,
+        val apiCode: String? = null
     ) : NetworkResult<Nothing>()
 }

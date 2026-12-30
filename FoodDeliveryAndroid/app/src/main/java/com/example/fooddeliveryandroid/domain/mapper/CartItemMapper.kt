@@ -33,6 +33,7 @@ object CartItemMapper {
                 imageUrl = cartItemWithProduct.imageUrl,
                 weight = cartItemWithProduct.weight,
                 available = cartItemWithProduct.available,
+                stockQuantity = cartItemWithProduct.stocks,
                 category = Category(
                     id = cartItemWithProduct.categoryId,
                     name = cartItemWithProduct.categoryName

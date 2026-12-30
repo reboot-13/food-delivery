@@ -33,9 +33,9 @@ class ProductRepository @Inject constructor(
 
     }
 
-    suspend fun syncProducts(): NetworkResult<Unit> {
+    suspend fun syncProducts(executingPointId: Long?): NetworkResult<Unit> {
         return safeApiCall {
-            val products = productRemoteDataSource.getProducts()
+            val products = productRemoteDataSource.getProducts(executingPointId)
             val entities = products.map (
                 ProductMapper::responseToEntity
             )

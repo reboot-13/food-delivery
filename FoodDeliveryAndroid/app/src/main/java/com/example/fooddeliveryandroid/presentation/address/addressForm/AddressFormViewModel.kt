@@ -353,7 +353,7 @@ class AddressFormViewModel @Inject constructor(
             }
 
             state.street.isBlank() -> {
-                "Выберите улицу из подсказок"
+                "Выберите улицу и дом из подсказок"
             }
 
             state.house.isBlank() -> {

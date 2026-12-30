@@ -13,6 +13,7 @@ data class CartItemWithProduct(
     val imageUrl: String?,
     val weight: Short?,
     val available: Boolean,
+    val stocks: Int?,
 
 
     val categoryId: Long,

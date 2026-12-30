@@ -19,7 +19,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -30,6 +29,25 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+
+private const val DELIVERY_UNAVAILABLE_MESSAGE =
+    "Сейчас мы не доставляем по этому адресу"
+
+internal fun isDeliveryUnavailable(orderType: OrderType, address: Address?): Boolean =
+    orderType == OrderType.DELIVERY && address != null && address.executingPointId == null
+
+internal fun NetworkResult.Error.createOrderMessage(orderType: OrderType): String =
+    if (orderType == OrderType.DELIVERY && code == 400 && apiCode == "DELIVERY_UNAVAILABLE") {
+        DELIVERY_UNAVAILABLE_MESSAGE
+    } else {
+        "Ошибка создания заказа, проверьте подключение к интернету или повторите позже"
+    }
+
+private data class OrderFailure(
+    val orderType: OrderType,
+    val address: Address?,
+    val message: String
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -130,11 +148,13 @@ class CartViewModel @Inject constructor (
             initialValue = null
         )
 
-    private val _createOrderError = MutableStateFlow<String?>(null)
-    val createOrderError = _createOrderError.asStateFlow()
-
-
-
+    private val orderFailure = MutableStateFlow<OrderFailure?>(null)
+    val createOrderError = combine(orderType, selectedAddress, orderFailure) { type, address, failure ->
+        when {
+            failure?.orderType == type && failure.address == address -> failure.message
+            else -> null
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     init {
         viewModelScope.launch {
@@ -166,7 +186,7 @@ class CartViewModel @Inject constructor (
         cartItems: List<CartItem>,
     ) {
         viewModelScope.launch {
-            _createOrderError.value = null
+            orderFailure.value = null
 
             val orderType =
                 checkoutPreferencesRepository.orderType.first()
@@ -177,14 +197,20 @@ class CartViewModel @Inject constructor (
             val pickupPointId =
                 checkoutPreferencesRepository.selectedPickupPointId.first()
 
+            val address = userSession.currentUser.value?.addresses?.firstOrNull { it.id == addressId }
+
             if (!isDestinationValid(
                 orderType = orderType,
                 addressId = addressId,
                 pickupPointId = pickupPointId
             )) {
-                _createOrderError.value = "Выберите адрес доставки или пункт самовывоза"
+                orderFailure.value = OrderFailure(
+                    orderType, address, "Выберите адрес доставки или пункт самовывоза"
+                )
                 return@launch
             }
+
+            if (isDeliveryUnavailable(orderType, address)) return@launch
 
             when (val orderResult = orderRepository.createOrder(
                 cartItems = cartItems,
@@ -199,7 +225,9 @@ class CartViewModel @Inject constructor (
                     )
                 }
                 is NetworkResult.Error -> {
-                    _createOrderError.value = "Ошибка создания заказа, проверьте подключение к интернету или повторите позже"
+                    orderFailure.value = OrderFailure(
+                        orderType, address, orderResult.createOrderMessage(orderType)
+                    )
                 }
             }
         }

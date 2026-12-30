@@ -2,6 +2,7 @@ package com.example.fooddeliveryandroid.presentation.catalog
 
 
 import android.annotation.SuppressLint
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,18 +31,15 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,9 +50,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fooddeliveryandroid.domain.model.CatalogProduct
 import com.example.fooddeliveryandroid.domain.model.Category
 import com.example.fooddeliveryandroid.domain.model.Product
-import com.example.fooddeliveryandroid.domain.model.enums.OrderType
-import com.example.fooddeliveryandroid.domain.useCase.buildAddressText
 import com.example.fooddeliveryandroid.presentation.AppSnackBar
+import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderAddressField
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
@@ -135,31 +132,21 @@ fun CatalogSuccess(
 
     val listState = rememberLazyListState()
     val productsByCategory = remember(products) {
-        products.groupBy { it.product.category?.id}
+        products
+            .filter { it.product.stockQuantity !=0 && it.product.available }
+            .groupBy { it.product.category?.id}
+    }
+
+    val availableCategories = remember (categories, productsByCategory) {
+        categories.filter { category ->
+            category.id in productsByCategory
+        }
     }
 
     val sheetState = rememberModalBottomSheetState(
         skipPartiallyExpanded = true
     )
     val coroutineScope = rememberCoroutineScope ()
-
-    var currentCategoryIndex by remember {
-        mutableIntStateOf(0)
-    }
-
-    LaunchedEffect(listState, categories) {
-        snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo
-                .firstOrNull { it.index > 0 }
-                ?.index
-                ?.minus(2)
-        }.collect { index ->
-            if (index != null && index in categories.indices) {
-                currentCategoryIndex = index
-            }
-        }
-    }
-
 
     if (isAddressListShow) {
         ModalBottomSheet(
@@ -201,93 +188,53 @@ fun CatalogSuccess(
         snackBarHostState = snackBarHostState,
         events = events,
         onNavigateToAuthScreen = onNavigateToAuthScreen,
-        onSynchronize = {
-            catalogViewModel.loadCatalog()
-        },
         onSelectAddress = {
             catalogViewModel.showAddressList()
         }
     )
 
-    val addressText =
-        selectedAddress?.let { buildAddressText(it) } ?: "Выберите адрес доставки:"
+    Column(modifier = modifier.padding(start = 12.dp)) {
+        OrderAddressField(
+            orderType = selectedOrderType,
+            address = selectedAddress,
+            pickupPoint = selectedPickupPoint,
+            onClick = catalogViewModel::showAddressList,
+            modifier = Modifier.padding(top = 12.dp, end = 12.dp, bottom = 8.dp)
+        )
 
-    val pickupPointAddressText =
-        selectedPickupPoint?.address ?: "Выберите пункт самовывоза"
-
-
-
-    LazyColumn(
-        state = listState,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        modifier = modifier
-            .padding(start = 12.dp)
-    ) {
-
-        stickyHeader {
+        if (availableCategories.isNotEmpty()) {
             CategoryRow(
-                categories = categories,
-                currentCategoryIndex = currentCategoryIndex,
+                categories = availableCategories,
+                currentCategoryIndex = listState.firstVisibleItemIndex
+                    .coerceAtMost(availableCategories.lastIndex),
                 onCategoryClick = { categoryIndex ->
                     coroutineScope.launch {
-                        listState.animateScrollToItem(categoryIndex + 2, )
+                        listState.animateScrollToItem(categoryIndex)
                     }
                 }
             )
         }
 
-        item {
-            when (selectedOrderType) {
-                OrderType.DELIVERY -> {
-                    TextButton (
-                        onClick = {
-                            catalogViewModel.showAddressList()
-                        },
-                    ) {
-                        Text(
-                            text = addressText
-                        )
-                    }
-                }
-                OrderType.PICKUP -> {
-                    TextButton (
-                        onClick = {
-                            catalogViewModel.showAddressList()
-                        },
-                    ) {
-                        Text(
-                            text = pickupPointAddressText
-                        )
-                    }
-                }
-                else -> {
-
-                }
+        LazyColumn(
+            state = listState,
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(
+                items = availableCategories,
+                key = { it.id }
+            ) { category ->
+                CategorySection(
+                    category = category,
+                    products = productsByCategory[category.id].orEmpty(),
+                    onProductClick = { productId -> selectedProductId = productId },
+                    onAddToCart = catalogViewModel::addProductToCart,
+                    onUpdateQuantity = catalogViewModel::updateQuantity
+                )
             }
-        }
-
-        itemsIndexed(
-            items = categories,
-            key = { _ , category ->
-                category.id
+            item {
+                Spacer(Modifier.height(500.dp))
             }
-        ) { _, category ->
-            CategorySection(
-                category = category,
-                products = productsByCategory[category.id].orEmpty(),
-                onProductClick = {productId ->
-                    selectedProductId = productId
-                },
-                onAddToCart = { productId ->
-                    catalogViewModel.addProductToCart(productId)
-                },
-                onUpdateQuantity = { productId, quantity ->
-                    catalogViewModel.updateQuantity(productId, quantity)
-                }
-            )
-        }
-        item {
-            Spacer(Modifier.height(500.dp))
         }
     }
 }
@@ -295,7 +242,7 @@ fun CatalogSuccess(
 @Composable
 fun CategoryRow(
     categories: List<Category>,
-    currentCategoryIndex: Int?,
+    currentCategoryIndex: Int,
     onCategoryClick: (Int) -> Unit) {
     val categoryListState = rememberLazyListState()
     LazyRow(
@@ -321,14 +268,8 @@ fun CategoryRow(
 
         }
     }
-    LaunchedEffect(currentCategoryIndex) {
-
-        if (currentCategoryIndex != null) {
-
-            categoryListState.animateScrollToItem(
-                currentCategoryIndex
-            )
-        }
+    LaunchedEffect(categories, currentCategoryIndex) {
+        categoryListState.animateScrollToItem(currentCategoryIndex)
     }
 }
 @Composable
@@ -376,6 +317,7 @@ fun ProductCard (
     onProductClick: (Long) -> Unit,
     onAddToCart: (Long) -> Unit,
     onUpdateQuantity: (Long, Int) -> Unit){
+    Log.d("stocks", "stocks: ${product.stockQuantity}")
     Card(
         onClick = { onProductClick(product.id) },
         modifier = Modifier
@@ -404,6 +346,7 @@ fun ProductCard (
                 modifier = Modifier.fillMaxWidth()
             )
             PriceAndQuantitySelectorBlock(
+                product = product,
                 price = product.price,
                 quantity = quantity,
                 onUpdateQuantity = { quantity ->
@@ -419,6 +362,7 @@ fun ProductCard (
 
 @Composable
 fun PriceAndQuantitySelectorBlock (
+    product: Product,
     quantity: Int,
     price: BigDecimal,
     onUpdateQuantity: (Int) -> Unit,
@@ -437,6 +381,7 @@ fun PriceAndQuantitySelectorBlock (
         )
 
         QuantitySelector(
+            product = product,
             quantity = quantity,
             onUpdateQuantity = onUpdateQuantity,
             onAddToCart = onAddToCart,
@@ -481,7 +426,6 @@ fun CatalogSnackBars(
     snackBarHostState: SnackbarHostState,
     events: SharedFlow<CatalogEvent>,
     onNavigateToAuthScreen: () -> Unit,
-    onSynchronize: () -> Unit,
     onSelectAddress: () -> Unit) {
     LaunchedEffect(Unit) {
         events.collect { event ->

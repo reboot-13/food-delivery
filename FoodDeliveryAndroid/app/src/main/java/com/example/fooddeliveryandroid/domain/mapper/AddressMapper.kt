@@ -18,7 +18,8 @@ object AddressMapper {
                 intercom = intercom,
                 comment = comment,
                 latitude = latitude,
-                longitude = longitude
+                longitude = longitude,
+                executingPointId = executingPointId
             )
         }
     }

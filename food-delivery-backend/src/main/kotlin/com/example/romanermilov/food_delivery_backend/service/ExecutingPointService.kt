@@ -1,5 +1,6 @@
 package com.example.romanermilov.food_delivery_backend.service
 
+import com.example.romanermilov.food_delivery_backend.entity.AddressEntity
 import com.example.romanermilov.food_delivery_backend.entity.PickupPointEntity
 import com.example.romanermilov.food_delivery_backend.exception.DeliveryUnavailableException
 import com.example.romanermilov.food_delivery_backend.exception.PickupPointNotFoundException
@@ -17,12 +18,13 @@ class ExecutingPointService (
         private const val EARTH_RADIUS_KM = 6371.0
     }
 
-    fun getExecutingPointForDelivery(
+    fun findExecutingPointForDelivery (
         latitude: Double,
-        longitude: Double
-    ): PickupPointEntity {
-        val nearestPointWithDistance = pickupPointRepository
-            .findAllByActiveTrueOrderByTitleAsc()
+        longitude: Double,
+        activePoints: List<PickupPointEntity>): PickupPointEntity? {
+
+        val nearestPointWithDistance =
+            activePoints
             .map { point ->
                 point to calculateDistance(
                     latitude1 = latitude,
@@ -35,13 +37,31 @@ class ExecutingPointService (
                 compareBy<Pair<PickupPointEntity, Double>> {
                     it.second
                 }.thenBy { it.first.id }
-            ) ?: throw DeliveryUnavailableException()
+            )
 
-        if (nearestPointWithDistance.second > DELIVERY_RADIUS_KM) {
-            throw DeliveryUnavailableException()
-        }
 
-        val nearestPoint = nearestPointWithDistance.first
+
+        val nearestPoint =
+            nearestPointWithDistance
+                ?.takeIf { it.second <= DELIVERY_RADIUS_KM  }
+                ?.first
+
+        return nearestPoint
+
+    }
+
+    fun getExecutingPointForDelivery(
+        latitude: Double,
+        longitude: Double
+    ): PickupPointEntity {
+
+        val activePoints  = pickupPointRepository.findAllByActiveTrueOrderByTitleAsc()
+
+        val nearestPoint = findExecutingPointForDelivery(
+            latitude = latitude,
+            longitude = longitude,
+            activePoints = activePoints
+        ) ?: throw DeliveryUnavailableException()
 
         return nearestPoint
     }

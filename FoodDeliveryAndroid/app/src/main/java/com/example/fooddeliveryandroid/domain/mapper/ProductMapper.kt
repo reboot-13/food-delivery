@@ -17,7 +17,8 @@ object ProductMapper {
             categoryId = productResponse.category.id,
             available = productResponse.available,
             description = productResponse.description,
-            calories = productResponse.calories
+            calories = productResponse.calories,
+            stocks = productResponse.stockQuantity
         )
     }
 
@@ -31,7 +32,8 @@ object ProductMapper {
             price = productWithCategory.product.price,
             weight = productWithCategory.product.weight,
             category = CategoryMapper.entityToModel(productWithCategory.category),
-            available = productWithCategory.product.available
+            available = productWithCategory.product.available,
+            stockQuantity = productWithCategory.product.stocks
         )
     }
 

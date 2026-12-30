@@ -8,12 +8,22 @@ class ProductRemoteDataSource @Inject constructor(
     private val productApi: ProductApi
 ) {
 
-    suspend fun getProducts(): List<ProductResponse> {
-        return productApi.getProducts()
+    suspend fun getProducts(
+        executingPointId: Long?
+    ): List<ProductResponse> {
+        return productApi.getProducts(
+            executingPointId
+        )
     }
 
 
-    suspend fun getProductById(productId: Long) : ProductResponse {
-        return productApi.getProductById(productId)
+    suspend fun getProductById(
+        productId: Long,
+        executingPointId: Long?) : ProductResponse {
+        return productApi.getProductById(
+            productId = productId,
+            executingPointId = executingPointId
+        )
+
     }
 }

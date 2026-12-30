@@ -57,7 +57,6 @@ class CheckoutPreferencesRepository @Inject constructor (
         dataStore.edit { preferences ->
             preferences[SELECTED_PICKUP_POINT_ID_KEY] = id
         }
-        Log.d("address", "selected pickupPointId: ${selectedPickupPointId.last()}")
     }
 
     suspend fun clearSelectedPickupPointId() {

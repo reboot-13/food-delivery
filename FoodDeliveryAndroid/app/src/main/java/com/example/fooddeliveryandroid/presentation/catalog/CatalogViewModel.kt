@@ -8,6 +8,7 @@ import com.example.fooddeliveryandroid.data.remote.network.NetworkResult
 import com.example.fooddeliveryandroid.data.repository.CartRepository
 import com.example.fooddeliveryandroid.data.repository.CatalogRepository
 import com.example.fooddeliveryandroid.data.repository.CheckoutPreferencesRepository
+import com.example.fooddeliveryandroid.data.repository.ExecutingPointRepository
 import com.example.fooddeliveryandroid.data.repository.PickupPointRepository
 import com.example.fooddeliveryandroid.domain.model.Address
 import com.example.fooddeliveryandroid.domain.model.CatalogData
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -38,6 +40,7 @@ class CatalogViewModel @Inject constructor(
     private val userSession: UserSession,
     private val checkoutPreferencesRepository: CheckoutPreferencesRepository,
     private val pickupPointRepository: PickupPointRepository,
+    private val executingPointRepository: ExecutingPointRepository,
     private val quantityUpdater: QuantityUpdater
 ) : ViewModel(){
     val uiState: StateFlow<CatalogUIState> =
@@ -169,14 +172,9 @@ class CatalogViewModel @Inject constructor(
 
     fun loadCatalog() {
         viewModelScope.launch {
-            catalogRepository.syncCatalog()
-
-        }
-    }
-
-    fun showAuthToChooseAddressSnackBar() {
-        viewModelScope.launch {
-            _events.emit(CatalogEvent.ShowSelectAddressSnackBar)
+            executingPointRepository.executingPointId.collectLatest { executingPointId ->
+                catalogRepository.syncCatalog(executingPointId = executingPointId)
+            }
         }
     }
 }

@@ -89,10 +89,10 @@ class CatalogRepository @Inject constructor(
         }
     }
 
-    suspend fun syncCatalog(): NetworkResult<Unit> {
+    suspend fun syncCatalog(executingPointId: Long?): NetworkResult<Unit> {
         return coroutineScope {
             val productsDeferred = async {
-                productRepository.syncProducts()
+                productRepository.syncProducts(executingPointId)
             }
 
             val categoryDeferred = async {

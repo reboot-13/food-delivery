@@ -25,7 +25,13 @@ private val AppColorScheme = lightColorScheme(
     surfaceContainerHigh = Color(0xFFF2E2E1),
     surfaceContainerHighest = Color(0xFFFFFBFA),
 
-    error = Color(0xFFC41E3A)
+    inverseSurface = Color(0xFFE5E0E2),
+    inverseOnSurface = Color(0xFF958C90),
+
+    error = Color(0xFFC41E3A),
+
+    //Yellow warnings
+    errorContainer = Color.Yellow.copy(alpha = 0.25f)
 
 )
 

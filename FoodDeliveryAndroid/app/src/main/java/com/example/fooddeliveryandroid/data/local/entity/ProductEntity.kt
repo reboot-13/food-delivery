@@ -23,6 +23,8 @@ data class ProductEntity (
 
     val calories: Short? ,
 
+    val stocks: Int?,
+
     val available: Boolean,
 
     val categoryId: Long

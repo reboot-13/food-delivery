@@ -190,6 +190,7 @@ class GlobalExceptionHandler {
         val exceptionResponse = ErrorResponse(
             status = status.value(),
             error = "Delivery is unavailable for this address",
+            code = "DELIVERY_UNAVAILABLE",
             message = exception.message!!,
             timestamp = LocalDateTime.now().toString()
         )

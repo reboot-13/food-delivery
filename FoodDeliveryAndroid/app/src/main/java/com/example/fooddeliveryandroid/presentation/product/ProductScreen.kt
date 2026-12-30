@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fooddeliveryandroid.R
+import com.example.fooddeliveryandroid.domain.model.CatalogProduct
 import com.example.fooddeliveryandroid.domain.model.Product
 import com.example.fooddeliveryandroid.presentation.AppSnackBar
 import kotlinx.coroutines.flow.SharedFlow
@@ -99,8 +100,7 @@ fun ProductScreen(
         product?.let {
             ProductContent(
                 modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding()),
-                product = it.product,
-                quantity = it.quantity,
+                catalogProduct = it,
                 viewModel = viewModel,
                 snackBarHostState = snackBarHostState,
                 onNavigateToAuthScreen = onNavigateToAuthScreen,
@@ -115,8 +115,7 @@ fun ProductScreen(
 fun ProductContent(
     modifier: Modifier = Modifier,
     viewModel: ProductViewModel,
-    product: Product,
-    quantity: Int,
+    catalogProduct: CatalogProduct,
     snackBarHostState: SnackbarHostState,
     onNavigateToAuthScreen: () -> Unit,
     onSelectAddress: () -> Unit) {
@@ -136,30 +135,29 @@ fun ProductContent(
             .fillMaxSize()
     ) {
         ProductDetailsImage(
-            imageUrl = product.imageUrl,
-            imageDescription = product.name
+            imageUrl = catalogProduct.product.imageUrl,
+            imageDescription = catalogProduct.product.name
         )
         Spacer(Modifier.height(16.dp))
         ProductDetails(
-            product,
+            catalogProduct.product,
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         )
 
         BottomBar(
-            quantity = quantity,
-            price = product.price,
+            catalogProduct = catalogProduct,
             onAddToCart = {
-                viewModel.addProductToCart(productId = product.id)
+                viewModel.addProductToCart(productId = catalogProduct.product.id)
             },
             onUpdateQuantity = {
                 viewModel.updateQuantity(
-                    productId = product.id,
+                    productId = catalogProduct.product.id,
                     quantity = it
                 )
             },
-            canIncrease = product.available
+            canIncrease = catalogProduct.product.available
         )
     }
 }
@@ -207,8 +205,7 @@ fun ProductDetails (product: Product, modifier: Modifier) {
 
 @Composable
 private fun BottomBar (
-    price: BigDecimal,
-    quantity: Int,
+    catalogProduct: CatalogProduct,
     onAddToCart: () -> Unit,
     onUpdateQuantity: (Int) -> Unit,
     canIncrease: Boolean){
@@ -221,17 +218,17 @@ private fun BottomBar (
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "${price.stripTrailingZeros()} ₽" ,
+            text = "${catalogProduct.product.price.stripTrailingZeros()} ₽" ,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 28.sp,
         )
 
         QuantitySelector(
-            quantity = quantity,
+            product = catalogProduct.product,
+            quantity = catalogProduct.quantity,
             onUpdateQuantity = onUpdateQuantity,
             onAddToCart = onAddToCart,
             canIncrease = canIncrease,
-
             height = 48.dp
         )
 
@@ -242,6 +239,7 @@ private fun BottomBar (
 
 @Composable
 fun QuantitySelector(
+    product: Product,
     quantity: Int,
     onAddToCart: () -> Unit,
     onUpdateQuantity: (Int) -> Unit,
@@ -262,6 +260,9 @@ fun QuantitySelector(
 
     isIconButton: Boolean = false
 ) {
+    val quantity = quantity
+    val stocks = product.stockQuantity
+
     val isInCart = quantity > 0
 
     val animatedWidth by animateDpAsState(
@@ -328,7 +329,7 @@ fun QuantitySelector(
                         icon = R.drawable.outline_add_24,
                         description = "Увеличить количество",
                         size = 32.dp,
-                        enabled = enabled && canIncrease
+                        enabled = enabled && canIncrease && ((stocks ?: 0) > quantity)
                     ) {
                         onUpdateQuantity(quantity + 1)
                     }
@@ -339,7 +340,7 @@ fun QuantitySelector(
                     modifier = Modifier
                         .fillMaxSize()
                         .clickable(
-                            enabled = enabled,
+                            enabled = enabled && stocks != 0,
                             role = Role.Button,
                             onClick = onAddToCart
                         ),

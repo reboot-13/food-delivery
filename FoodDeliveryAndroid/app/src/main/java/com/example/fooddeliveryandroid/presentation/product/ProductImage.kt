@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -18,7 +19,8 @@ import com.example.fooddeliveryandroid.data.remote.network.resolveImageUrl
 fun ProductImage(
     imageUrl: String?,
     imageDescription: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    colorFilter: ColorFilter? = null
 ) {
     AsyncImage(
         model = ImageRequest.Builder(LocalContext.current)
@@ -26,6 +28,7 @@ fun ProductImage(
             .crossfade(true)
             .build(),
         contentDescription = imageDescription,
+        colorFilter = colorFilter,
         placeholder = painterResource( R.drawable.empty_product_image),
         error = painterResource(R.drawable.empty_product_image),
 

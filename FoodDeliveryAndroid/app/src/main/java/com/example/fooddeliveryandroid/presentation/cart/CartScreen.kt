@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -15,23 +14,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowForwardIos
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -53,10 +58,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -66,13 +79,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.fooddeliveryandroid.domain.model.Address
 import com.example.fooddeliveryandroid.domain.model.CartItem
+import com.example.fooddeliveryandroid.domain.model.CartItemAvailability
 import com.example.fooddeliveryandroid.domain.model.Order
 import com.example.fooddeliveryandroid.domain.model.OrderItem
 import com.example.fooddeliveryandroid.domain.model.PickupPoint
 import com.example.fooddeliveryandroid.domain.model.enums.OrderStatus
 import com.example.fooddeliveryandroid.domain.model.enums.OrderType
-import com.example.fooddeliveryandroid.domain.useCase.buildAddressText
 import com.example.fooddeliveryandroid.presentation.order.OrderStatusBar
+import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderAddressField
 import com.example.fooddeliveryandroid.presentation.orderTypeSelector.OrderTypeSelectorScreen
 import com.example.fooddeliveryandroid.presentation.product.ProductImage
 import com.example.fooddeliveryandroid.presentation.product.ProductModalBottomSheet
@@ -171,6 +185,37 @@ fun EmptyCartScreen(
     }
 }
 
+
+@Composable
+fun CreateOrderErrorBlock(
+    modifier: Modifier = Modifier,
+    errorText: String) {
+    Surface(
+        modifier = modifier
+            .fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.errorContainer
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Info,
+                contentDescription = null,
+                Modifier.padding(8.dp),
+                tint = MaterialTheme.colorScheme.onSecondary
+            )
+            Text(
+                text = errorText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSecondary
+            )
+        }
+    }
+}
+
 @Composable
 fun ShoppingCart(
     modifier: Modifier = Modifier,
@@ -188,8 +233,8 @@ fun ShoppingCart(
         }
     )
 
-    val haveUnavailableProduct = cartItems.any {
-        !it.product.available
+    val haveInsufficientStock = cartItems.any {
+        it.availability is CartItemAvailability.InsufficientStock
     }
 
     val totalPrice = cartItems.sumOf { item ->
@@ -201,7 +246,11 @@ fun ShoppingCart(
     val selectedPickupPoint by viewModel.selectedPickupPoint.collectAsStateWithLifecycle()
     val createOrderError by viewModel.createOrderError.collectAsStateWithLifecycle()
 
-
+    val deliveryUnavailable = isDeliveryUnavailable(orderType, selectedAddress)
+    val canCreateOrder = !deliveryUnavailable && cartItems.isNotEmpty() &&
+            cartItems.all {
+                it.availability is CartItemAvailability.Available
+            }
 
     Column(
         modifier = modifier
@@ -251,10 +300,9 @@ fun ShoppingCart(
                 )
             }
             item (key = "unavailableWarning"){
-                if (haveUnavailableProduct) {
-                    Surface(
+                if (deliveryUnavailable) {
+                    CreateOrderErrorBlock(
                         modifier = Modifier
-                            .fillMaxWidth()
                             .animateItem(
                                 placementSpec = spring(
                                     stiffness = Spring.StiffnessMediumLow
@@ -262,28 +310,40 @@ fun ShoppingCart(
                                 fadeInSpec = tween(200),
                                 fadeOutSpec = tween(150)
                             ),
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.secondary
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                text = "У нас кое-что закончилось :( \nУдалите недоступные товары из корзины, чтобы оформить заказ",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondary
-                            )
-                        }
-                    }
+                        errorText = "По этому адресу сейчас не доставляем"
+                    )
+                }
+                else if (cartItems.any { it.availability is CartItemAvailability.Unknown }) {
+                    CreateOrderErrorBlock(
+                        modifier = Modifier
+                            .animateItem(
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                fadeInSpec = tween(200),
+                                fadeOutSpec = tween(150)
+                            ),
+                        errorText = "Выберите адрес доставки или самовывоза"
+                    )
+                } else if (haveInsufficientStock ) {
+                    CreateOrderErrorBlock(
+                        modifier = Modifier
+                            .animateItem(
+                                placementSpec = spring(
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                fadeInSpec = tween(200),
+                                fadeOutSpec = tween(150)
+                            ),
+                        errorText = "У нас кое-что закончилось :( \nУдалите недоступные товары из корзины, чтобы оформить заказ"
+                    )
                 }
             }
 
-            createOrderError?.let {
+            createOrderError?.let { message ->
                 item (key = "CreateOrderError") {
                     ErrorBlock(
-                        error = createOrderError!!,
+                        error = message,
                         modifier = Modifier.animateItem(
                             placementSpec = spring(
                                 stiffness = Spring.StiffnessMediumLow
@@ -326,7 +386,7 @@ fun ShoppingCart(
                         onClick = {
                             viewModel.createOrder(cartItems)
                         },
-                        enabled = !haveUnavailableProduct
+                        enabled = canCreateOrder
                     ) {
                         Text("Оформить заказ")
                     }
@@ -390,32 +450,26 @@ fun SwipeToDeleteCartItem(
 
 }
 
+private val unavailableProductFilter = ColorFilter.colorMatrix(
+    ColorMatrix().apply { setToSaturation(0.2f) }
+)
+
 @Composable
-fun CartItemCard (
+fun CartItemCard(
     cartItem: CartItem,
     onUpdateQuantity: (Long, Int) -> Unit,
     onShowProduct: (Long) -> Unit
 ) {
-    val isAvailable = cartItem.product.available
-
-    val cardColor = if (isAvailable) {
-        Color.White
-    } else {
-        Color(0xFFF0ECEE)
-    }
-
+    val availability = cartItem.availability
+    val product = cartItem.product
+    val isUnavailable = availability is CartItemAvailability.Unavailable
+    val hasStockIssue = isUnavailable || availability is CartItemAvailability.InsufficientStock
 
     Surface(
-        modifier = Modifier
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        color = cardColor,
-        border = if (isAvailable) {
-            null
-        } else {
-            BorderStroke(1.dp, Color(0xFFE7DDE0))
-        }
-    ){
+        color = Color.White
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -423,94 +477,148 @@ fun CartItemCard (
                     interactionSource = null,
                     indication = null
                 ) {
-                    onShowProduct(cartItem.product.id)
+                    onShowProduct(product.id)
                 }
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
+            ProductImage(
+                imageUrl = product.imageUrl,
+                imageDescription = product.name,
+                colorFilter = if (isUnavailable) unavailableProductFilter else null,
                 modifier = Modifier
-                    .size(88.dp)
+                    .size(if (hasStockIssue) 76.dp else 88.dp)
                     .clip(RoundedCornerShape(18.dp))
-            ) {
-                ProductImage(
-                    imageUrl = cartItem.product.imageUrl,
-                    imageDescription = cartItem.product.name,
-                    modifier = Modifier.fillMaxSize()
-                )
+                    .alpha(if (isUnavailable) 0.5f else 1f)
+            )
 
-                if (!isAvailable) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Color.Black.copy(alpha = 0.42f)
-                            )
-                    ){
-                        Text(
-                            text = "Раскупили",
-                            modifier = Modifier
-                                .align (Alignment.Center),
-                            color = Color.LightGray,
-                            textAlign = TextAlign.Center)
-                    }
-
-                }
-            }
             Spacer(Modifier.width(12.dp))
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = cartItem.product.name,
+                    text = product.name,
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                if (cartItem.product.weight != null) {
+                if (product.weight != null || hasStockIssue) {
+                    val details = listOfNotNull(
+                        product.weight?.let { "$it г" },
+                        if (hasStockIssue) "${cartItem.quantity} шт." else null
+                    )
                     Text(
-                        text = "${cartItem.product.weight} г",
+                        text = details.joinToString(" · "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF8E7D7F)
+                        fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                QuantitySelector(
-                    quantity = cartItem.quantity,
-                    onUpdateQuantity = { quantity ->
-                        onUpdateQuantity(
-                            cartItem.product.id,
-                            quantity
-                        )
-                    },
-                    selectorWidth = 144.dp,
-                    containerColor = if (isAvailable) {
-                        Color(0xFFF7EEEE)
-                    } else {
-                        Color(0xFFE5E0E2)
-                    },
-                    contentColor = if (isAvailable) {
-                        Color(0xFF564B4D)
-                    } else {
-                        Color(0xFF958C90)
-                    },
-                    canIncrease = isAvailable,
-                    onAddToCart = {
-                        onUpdateQuantity(
-                            cartItem.product.id,
-                            1
+
+                when (availability) {
+                    CartItemAvailability.Unavailable -> {
+                        Text(
+                            text = "Нет в наличии",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.error,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
-                )
+                    is CartItemAvailability.InsufficientStock -> {
+                        Text(
+                            text = "Осталось ${availability.availableStocks} шт.",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 13.sp,
+                            color = Color(0xFF885009),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                    CartItemAvailability.Available -> {
+                        QuantitySelector(
+                            product = product,
+                            quantity = cartItem.quantity,
+                            onUpdateQuantity = { quantity -> onUpdateQuantity(product.id, quantity) },
+                            selectorWidth = 144.dp,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            onAddToCart = { onUpdateQuantity(product.id, 1) }
+                        )
+                    }
+                    CartItemAvailability.Unknown -> Unit
+                }
             }
             Spacer(Modifier.width(8.dp))
-            Text(
-                text = "${cartItem.product.price.toInt() * cartItem.quantity} ₽ "
-            )
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = "${product.price.toInt() * cartItem.quantity} ₽",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                when (availability) {
+                    CartItemAvailability.Unavailable -> {
+                        Surface(
+                            onClick = { onUpdateQuantity(product.id, 0) },
+                            modifier = Modifier
+                                .size(48.dp)
+                                .semantics { role = Role.Button },
+                            shape = CircleShape,
+                            color = Color(0xFFF6EDEF),
+                            contentColor = Color(0xFF824554)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.DeleteOutline,
+                                    contentDescription = "Убрать ${product.name} из корзины",
+                                    modifier = Modifier.size(21.dp)
+                                )
+                            }
+                        }
+                    }
+                    is CartItemAvailability.InsufficientStock -> {
+                        val remaining = availability.availableStocks
+                        Surface(
+                            onClick = { onUpdateQuantity(product.id, remaining) },
+                            modifier = Modifier.semantics { role = Role.Button },
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = Color(0xFF60333A)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 12.dp)
+                                    .clearAndSetSemantics {
+                                        contentDescription = "Оставить $remaining шт. товара ${product.name}"
+                                    },
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = "${cartItem.quantity} → $remaining",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
+                    CartItemAvailability.Available, CartItemAvailability.Unknown -> Unit
+                }
+            }
         }
-
     }
 }
 
@@ -713,48 +821,13 @@ private fun SelectAddressBlock(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(60.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = {
-                isOrderTypeSelectorScreenVisible = true
-            })) {
-        Box(modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center) {
-            Row(modifier = Modifier
-                .padding(horizontal = 12.dp)) {
-
-                when (selectedOrderType) {
-                    OrderType.DELIVERY -> {
-                        val text = selectedAddress?.let { buildAddressText(it) } ?: "Выберите адрес доставки"
-                        Text(
-                            text = text,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    OrderType.PICKUP -> {
-                        val text = selectedPickupPoint?.let { selectedPickupPoint.address }
-                            ?: "Выберите адрес самовывоза"
-                        Text(
-                            text = text,
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                }
-                Icon(
-                    imageVector = Icons.Outlined.ArrowForwardIos,
-                    contentDescription = "Выбрать адрес",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-    }
+    OrderAddressField(
+        orderType = selectedOrderType,
+        address = selectedAddress,
+        pickupPoint = selectedPickupPoint,
+        onClick = { isOrderTypeSelectorScreenVisible = true },
+        withOrderTypeText = false
+    )
 }
 
 @Composable
@@ -768,20 +841,21 @@ private fun ErrorBlock(
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(12.dp)
         ) {
             Text(
                 text = error,
+                modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodyMedium,
                 fontSize = 16.sp,
             )
             Icon(
                 imageVector = Icons.Outlined.ErrorOutline,
-                contentDescription = error,
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.error
             )
         }
-
     }
 }

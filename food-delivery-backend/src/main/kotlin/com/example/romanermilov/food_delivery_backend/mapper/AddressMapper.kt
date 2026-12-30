@@ -5,7 +5,7 @@ import com.example.romanermilov.food_delivery_backend.entity.AddressEntity
 
 object AddressMapper {
 
-    fun toResponse(address: AddressEntity): AddressResponse {
+    fun toResponse(address: AddressEntity, executingPointId: Long?): AddressResponse {
         return AddressResponse(
             id = requireNotNull(address.id),
             title = address.title,
@@ -18,7 +18,8 @@ object AddressMapper {
             intercom = address.intercom,
             comment = address.comment,
             latitude = address.latitude,
-            longitude = address.longitude
+            longitude = address.longitude,
+            executingPointId = executingPointId
         )
     }
 }

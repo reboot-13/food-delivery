@@ -21,6 +21,7 @@ interface CartItemDao {
             p.imageUrl AS imageUrl,
             p.weight AS weight,
             p.available AS available,
+            p.stocks as stocks,
 
             c.id AS categoryId,
             c.name AS categoryName
@@ -53,6 +54,7 @@ interface CartItemDao {
             p.weight AS weight,
             p.calories AS calories,
             p.available AS available,
+            p.stocks AS stocks,
 
             c.id AS categoryId,
             c.name AS categoryName

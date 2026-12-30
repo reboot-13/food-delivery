@@ -57,7 +57,7 @@ fun PickupPointsScreen(
             )
         }
         is PickupPointUIState.Error -> {
-            Text(state.message)
+            Text("Ошибка соединения с сервером")
         }
     }
 }
